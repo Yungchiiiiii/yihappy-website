@@ -1032,3 +1032,4 @@ function App() {
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+document.documentElement.classList.remove("js-loading");

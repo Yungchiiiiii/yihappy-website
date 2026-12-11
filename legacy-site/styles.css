@@ -77,6 +77,8 @@ img { max-width: 100%; display: block; }
 .product-card .body .add,
 .modal .modal-desc,
 .modal .specs .v,
+.qt-controls .opt,
+.qt-result .price-note,
 .form-submit .note,
 .footer .logo-block p,
 .footer .col a,
@@ -466,6 +468,8 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .static h2 { font-size: 20px; margin: 36px 0 12px; }
 .static :is(p, li) { line-height: 1.9; }
 .static a { color: var(--ink); }
+/* 程式載入中先不顯示備用文字，免得重新整理時閃一下；載入失敗才顯示 */
+.js-loading .static { visibility: hidden; }
 
 /* Footer */
 .footer { background: var(--ink); color: var(--paper); padding: 80px 0 32px; position: relative; z-index: 2; }
