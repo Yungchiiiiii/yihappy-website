@@ -30,8 +30,35 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* 載入畫面：程式載入前就顯示，畫面準備好後淡出（樣式直接寫在這裡，不用等 styles.css） */
+    #loader { position: fixed; inset: 0; z-index: 1000; background: #F4EFE6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; transition: opacity .5s ease, visibility .5s ease; }
+    #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    #loader .ld-mark { position: relative; padding: 26px 34px; }
+    #loader .ld-mark img { display: block; width: 148px; height: auto; }
+    #loader .ld-mark i { position: absolute; width: 12px; height: 12px; border: 0 solid rgba(28,26,23,0.45); }
+    #loader .ld-mark i:nth-of-type(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+    #loader .ld-mark i:nth-of-type(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+    #loader .ld-mark i:nth-of-type(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+    #loader .ld-mark i:nth-of-type(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+    #loader .ld-bar { width: 168px; height: 1px; background: rgba(28,26,23,0.16); overflow: hidden; }
+    #loader .ld-bar::after { content: ""; display: block; width: 40%; height: 100%; background: #CC0029; animation: ld-run 1.5s cubic-bezier(.6,0,.3,1) infinite; }
+    #loader .ld-text { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; font-size: 14px; letter-spacing: 0.42em; text-indent: 0.42em; color: #3a3631; }
+    #loader .ld-slow { position: absolute; bottom: 12vh; left: 0; right: 0; text-align: center; font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; font-size: 13px; letter-spacing: 0.08em; color: #6b655d; opacity: 0; animation: ld-slow .6s ease 10s forwards; }
+    #loader .ld-slow a { color: #CC0029; }
+    @keyframes ld-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @keyframes ld-slow { to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #loader .ld-bar::after { animation: none; width: 100%; } }
+  </style>
+  <noscript><style>#loader { display: none; }</style></noscript>
 </head>
 <body>
+<div id="loader" aria-hidden="true">
+  <div class="ld-mark"><i></i><i></i><i></i><i></i><img src="logo-new.png?v=pdf-logo-20260709" alt="" width="834" height="579" /></div>
+  <div class="ld-bar"></div>
+  <div class="ld-text">印前準備中</div>
+  <div class="ld-slow">載入比較久，請重新整理，或直接來電 <a href="tel:0222265720">02-2226-5720</a></div>
+</div>
 <div id="root">
 <noscript>
 <main class="static">
