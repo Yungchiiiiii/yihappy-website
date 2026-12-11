@@ -1,54 +1,76 @@
 /* 線上估價的價目表（只放資料，不放程式）
  *
  * 改價格只要改這個檔案，估價畫面會自動跟著算。
- * 目前的數字是官網原本的試算（2026-07-10 設定）：
- *   彩色每面 NT$1–1.8、黑白每面 NT$0.25–0.35、每本成書費 NT$25
- * 之後要換成 ERP 的價格時，照下面的格式填進去即可。
+ * 來源：ERP「C 級常用價格」（公開牌價）。這裡的數字取自 ERP 2026-08 的設定，
+ * ERP 改價後這裡不會自動更新，要手動同步。
  *
- * 級距（tiers）：依「本數」分段。from 是這一段的起始本數，
- *   lo / hi 是每面單價的低標與高標（單一價格就兩個填一樣）。
- *   例：三段式  [{ from: 10, lo: 0.3, hi: 0.3 }, { from: 51, lo: 0.25, hi: 0.25 }, { from: 201, lo: 0.2, hi: 0.2 }]
- *
- * 加價（add）：null 代表「線上不計價，正式報價時確認」；
- *   填數字就會算進估價（紙張是每面加價，裝訂與加工是每本加價）。
+ * from：每一段級距的起始本數，例如 [10, 50, 152, 252] 代表
+ *   10–48 本、50–150 本、152–250 本、252 本以上。
+ * 每個價格陣列的四個數字依序對應這四段。
+ * 內頁是「每面」單價，封面與裝訂是「每本」單價，都是未稅。
  */
 window.YH_PRICING = {
-  updated: "2026-07-10",
+  updated: "2026-12-12",
+  source: "ERP C 級常用價格",
   limits: {
     pages: { min: 16, max: 1312, step: 2 },
     qty:   { min: 10, max: 2000, step: 2 },
   },
-  // 內頁印刷：每面單價（混搭＝彩色頁與黑白頁各自照下面的單價分開算）
-  inside: {
-    bw:    { label: "黑白", tiers: [{ from: 10, lo: 0.25, hi: 0.35 }] },
-    color: { label: "彩色", tiers: [{ from: 10, lo: 1,    hi: 1.8  }] },
-  },
-  // 成書費：每本
-  perBook: { label: "成書費", tiers: [{ from: 10, lo: 25, hi: 25 }] },
+  from: [10, 50, 152, 252],
   sizes: [
     { id: "8k",    label: "8開",  note: "21 × 29.7 cm" },
     { id: "16k",   label: "16開", note: "19 × 26 cm" },
     { id: "18k",   label: "18開", note: "17 × 23 cm" },
     { id: "32k",   label: "32開", note: "14.8 × 21 cm" },
-    { id: "other", label: "其他尺寸", note: "詢價時說明" },
+    { id: "other", label: "其他尺寸", note: "另行報價" },
   ],
+  // 內頁紙張。cls 決定黑白內頁用哪一欄價格；laserOnly 的紙不能用彩色噴墨
   papers: [
-    { id: "any",     label: "請倚樂建議", add: 0 },
-    { id: "dowling", label: "道林紙",     add: null },
-    { id: "snow",    label: "雪銅紙",     add: null },
-    { id: "art",     label: "特銅紙",     add: null },
-    { id: "jp",      label: "日本上質紙", add: null },
+    { id: "woodfree", label: "道林紙",     note: "70／80g", cls: "regular" },
+    { id: "inkjet",   label: "噴墨紙",     note: "75g",     cls: "regular" },
+    { id: "coated100", label: "雪面銅西",  note: "100g",    cls: "regular", laserOnly: true },
+    { id: "coated120", label: "雪面銅西",  note: "120g",    cls: "c120",    laserOnly: true },
+    { id: "coated150", label: "雪面銅西",  note: "150g",    cls: "c150",    laserOnly: true },
+    { id: "japanese", label: "日本上質紙", note: "100g",    cls: "jp" },
   ],
-  bindings: [
-    { id: "perfect", label: "膠裝",   add: null },
-    { id: "sewn",    label: "線膠裝", add: null },
-    { id: "saddle",  label: "騎馬釘", add: null },
-    { id: "staple",  label: "平釘",   add: null },
+  // 彩色印刷方式
+  colorMethods: [
+    { id: "inkjet", label: "彩色噴墨", note: "經濟" },
+    { id: "laser",  label: "彩色雷射", note: "精緻" },
   ],
-  finishes: [
-    { id: "gloss", label: "亮膜",   add: null },
-    { id: "matte", label: "霧膜",   add: null },
-    { id: "spot",  label: "局部光", add: null },
-    { id: "foil",  label: "燙金",   add: null },
+  inside: {
+    // 黑白：依尺寸與紙張
+    bw: {
+      "8k": { regular: [0.36, 0.33, 0.32, 0.3], c120: [0.4, 0.37, 0.35, 0.33], c150: [0.42, 0.39, 0.37, 0.35], jp: [0.4, 0.37, 0.35, 0.33] },
+      "16k": { regular: [0.3, 0.28, 0.26, 0.25], c120: [0.34, 0.31, 0.3, 0.28], c150: [0.36, 0.33, 0.32, 0.3], jp: [0.34, 0.31, 0.3, 0.28] },
+      "18k": { regular: [0.3, 0.28, 0.26, 0.25], c120: [0.34, 0.31, 0.3, 0.28], c150: [0.36, 0.33, 0.32, 0.3], jp: [0.34, 0.31, 0.3, 0.28] },
+      "32k": { regular: [0.24, 0.22, 0.21, 0.2], c120: [0.28, 0.26, 0.25, 0.23], c150: [0.3, 0.28, 0.26, 0.25], jp: [0.28, 0.26, 0.25, 0.23] },
+    },
+    // 彩色：各紙張同價，只分尺寸
+    laser: {
+      "8k": [2.42, 2.23, 2.12, 2.01],
+      "16k": [2.42, 2.23, 2.12, 2.01],
+      "18k": [1.21, 1.12, 1.06, 1.01],
+      "32k": [0.97, 0.89, 0.85, 0.81],
+    },
+    inkjet: {
+      "8k": [0.97, 0.89, 0.85, 0.81],
+      "16k": [0.85, 0.78, 0.74, 0.71],
+      "18k": [0.85, 0.78, 0.74, 0.71],
+      "32k": [0.61, 0.56, 0.53, 0.51],
+    },
+  },
+  // 封面與裝訂：每本
+  covers: [
+    { id: "cover",     label: "封面＋膠裝",             price: [15, 15, 13, 10] },
+    { id: "cover-lam", label: "封面＋膠裝＋上膜",       price: [20, 20, 16, 13] },
+    { id: "fold-lam",  label: "折口封面＋膠裝＋上膜",   price: [25, 25, 20, 18] },
+  ],
+  // 線上不計價、正式報價時確認的項目
+  extras: [
+    { id: "sewn",   label: "線膠裝" },
+    { id: "saddle", label: "騎馬釘" },
+    { id: "spot",   label: "局部光" },
+    { id: "foil",   label: "燙金" },
   ],
 };

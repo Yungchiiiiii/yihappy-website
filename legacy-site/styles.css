@@ -358,6 +358,8 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .qt-chips .chip:hover { border-color: rgba(244,239,230,0.5); }
 .qt-chips .chip.on { background: var(--paper); border-color: var(--paper); color: var(--ink); }
 .qt-chips .chip.on small { color: var(--ink-soft); }
+.qt-chips .chip:disabled { opacity: 0.32; cursor: not-allowed; }
+.slip-total .price .plus { font-family: var(--font-zh-body); font-size: 0.36em; color: var(--ink-soft); letter-spacing: 0; }
 .quote-tool .color-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.6); flex-shrink: 0; }
 .quote-tool .color-dot.color { background: conic-gradient(#e94d3c, #f0c84b, #38a862, #2f7bd9, #b34bd9, #e94d3c); }
 .quote-tool .color-dot.mix { background: conic-gradient(#e94d3c 0 12%, #f0c84b 12% 25%, #38a862 25% 38%, #2f7bd9 38% 50%, #fff 50% 75%, #1c1a17 75% 100%); }
