@@ -440,7 +440,7 @@ function QuoteTool({ onInquire }) {
   const [finishes, setFinishes] = useState([]);
   const [pages, setPages] = useState(128);
   const [colorPagesRaw, setColorPages] = useState(16);
-  const [qty, setQty] = useState(100);
+  const [qty, setQty] = useState(PRICING.limits.qty.min);
 
   // 混搭：另外填「其中彩色幾頁」，其餘算黑白
   const mixed = color === "mix";
@@ -496,7 +496,7 @@ function QuoteTool({ onInquire }) {
             <div className="qt-group" role="group" aria-label="數量">
               <h3><span className="n">3</span>數量</h3>
               <div className="qt-fields">
-              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[50, 100, 300, 500, 1000]} />
+              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[10, 50, 100, 300, 500, 1000]} />
               {tiers.length > 1 && (
                 <div className="qt-tiers" aria-label="數量級距">
                   {tiers.map((t, i) => (
