@@ -342,77 +342,204 @@ function SecTitle({ en, zh }) {
   );
 }
 
-// ───────── 線上估價（原本的版本；新版在另一個 PR，定案後才換上）─────────
-function QuoteTool() {
-  const [svc,       setSvc]       = useState("textbook");
-  const [colorMode, setColorMode] = useState("color");
-  const [pages,     setPages]     = useState(128);
-  const [qty,       setQty]       = useState(10);
-  const pageRateRange = colorMode === "bw" ? [0.25, 0.35] : [1, 1.8];
-  const [lo, hi] = pageRateRange.map((rate) => Math.round((pages * rate + 25) * qty));
-  const fmt = (n) => n.toLocaleString("en-US");
+// ───────── 線上估價 ─────────
+// 價目表在 pricing.js（window.YH_PRICING）；這裡只負責計算和畫面
+const PRICING = window.YH_PRICING;
+const money = (n) => Math.round(n).toLocaleString("en-US");
+const range = (lo, hi) => (Math.round(lo) === Math.round(hi) ? money(lo) : `${money(lo)} – ${money(hi)}`);
+const tierOf = (tiers, qty) => tiers.reduce((t, x) => (qty >= x.from ? x : t), tiers[0]);
+const snap = (v, { min, max, step }) => {
+  const n = Math.round((Number(v) - min) / step) * step + min;
+  return Math.min(max, Math.max(min, Number.isFinite(n) ? n : min));
+};
+
+function estimate({ color, pages, qty, paper, binding, finishes }) {
+  const inside = tierOf(PRICING.inside[color].tiers, qty);
+  const book = tierOf(PRICING.perBook.tiers, qty);
+  const p = PRICING.papers.find((x) => x.id === paper);
+  const perBookItems = [PRICING.bindings.find((x) => x.id === binding), ...PRICING.finishes.filter((x) => finishes.includes(x.id))];
+  const paperAdd = p.add || 0;
+  const extra = perBookItems.reduce((s, x) => s + (x.add || 0), 0);
+  const insideLine = { lo: pages * (inside.lo + paperAdd) * qty, hi: pages * (inside.hi + paperAdd) * qty };
+  const bookLine = { lo: (book.lo + extra) * qty, hi: (book.hi + extra) * qty };
+  return {
+    inside: insideLine, book: bookLine, bookRate: book,
+    total: { lo: insideLine.lo + bookLine.lo, hi: insideLine.hi + bookLine.hi },
+    // 線上還沒有價格的項目：列出來，正式報價時確認
+    pending: [p, ...perBookItems].filter((x) => x.add === null).map((x) => x.label),
+  };
+}
+
+// 數字欄位：可以直接打字、按 − ＋、或拉滑桿
+function NumberField({ id, label, unit, value, onChange, limits, presets }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = (v) => { const n = snap(v, limits); onChange(n); setText(String(n)); };
   return (
-  <section className="quote-tool">
-    <div className="container reveal">
-      <span className="eyebrow" style={{ color: "rgba(244,239,230,0.6)" }}>Instant estimate · 即時估價</span>
-      <h2 style={{ marginTop: 28 }}>
-        Quick price <span className="serif">preview</span>
-        <span className="han">線上預估，三十秒</span>
-      </h2>
-      <div className="qt-grid">
-        <div className="qt-controls">
-          <div className="field">
-            <label>選擇服務 · Service Type</label>
-            <div className="opts">
-              {PRODUCTS.map(p => (
-                <button key={p.id} className={"opt " + (svc === p.id ? "active" : "")} onClick={() => setSvc(p.id)}>
-                  {p.zh}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="field">
-            <label>顏色 · Color</label>
-            <div className="opts">
-              <button className={"opt " + (colorMode === "color" ? "active" : "")} onClick={() => setColorMode("color")}>
-                <span className="color-dot color"></span>
-                彩色
-              </button>
-              <button className={"opt " + (colorMode === "bw" ? "active" : "")} onClick={() => setColorMode("bw")}>
-                <span className="color-dot bw"></span>
-                黑白
-              </button>
-            </div>
-          </div>
-          <div className="field">
-            <label>頁數 · Pages</label>
-            <div className="qty">
-              <input type="range" min="16" max="1312" step="2" value={pages} onChange={e => setPages(+e.target.value)} />
-              <span className="v">{fmt(pages)}頁</span>
-            </div>
-          </div>
-          <div className="field">
-            <label>數量 · Quantity (本 / Copies)</label>
-            <div className="qty">
-              <input type="range" min="10" max="2000" step="2" value={qty} onChange={e => setQty(+e.target.value)} />
-              <span className="v">{fmt(qty)}</span>
-            </div>
-          </div>
+    <div className="qt-num">
+      <div className="qt-num-head">
+        <label htmlFor={id}>{label}</label>
+        <span className="hint">{money(limits.min)}–{money(limits.max)} {unit}</span>
+      </div>
+      <div className="qt-num-row">
+        <button type="button" className="step" aria-label={`減少${label}`} onClick={() => commit(value - limits.step)}>−</button>
+        <div className="box">
+          <input
+            id={id} type="text" inputMode="numeric" value={text}
+            onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ""))}
+            onBlur={() => commit(text)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(text); } }}
+          />
+          <span className="unit">{unit}</span>
         </div>
-        <div className="qt-result">
-          <div className="lbl">預估價格區間 · Estimated Range</div>
-          <div className="price">
-            <span className="currency">NT$</span>{fmt(lo)}<span className="dash">—</span>{fmt(hi)}
-          </div>
-          <p className="price-note">
-            此為線上速算僅供參考。彩色每面 NT$1–1.8，黑白每面 NT$0.25–0.35，每本加計 25 元成書費。
-            完成詳細需求後，我們將於 1 個工作日內提供正式報價單。
-          </p>
-          <a href="#contact" className="btn btn-primary">取得正式報價 <span className="arr">→</span></a>
+        <button type="button" className="step" aria-label={`增加${label}`} onClick={() => commit(value + limits.step)}>＋</button>
+      </div>
+      <input
+        className="qt-range" type="range" aria-label={`${label}滑桿`}
+        min={limits.min} max={limits.max} step={limits.step} value={value}
+        onChange={(e) => onChange(+e.target.value)}
+      />
+      {presets && (
+        <div className="qt-presets">
+          {presets.map((n) => (
+            <button type="button" key={n} className={value === n ? "on" : ""} onClick={() => onChange(n)}>{money(n)}</button>
+          ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+function Chips({ label, options, value, onChange, multi }) {
+  const on = (id) => (multi ? value.includes(id) : value === id);
+  const pick = (id) => onChange(multi ? (on(id) ? value.filter((x) => x !== id) : [...value, id]) : id);
+  return (
+    <div className="qt-field" role="group" aria-label={label}>
+      <div className="qt-label">{label}</div>
+      <div className="qt-chips">
+        {options.map((o) => (
+          <button type="button" key={o.id} className={"chip " + (on(o.id) ? "on" : "")} aria-pressed={on(o.id)} onClick={() => pick(o.id)}>
+            {o.dot && <span className={"color-dot " + o.dot}></span>}
+            <span>{o.label}</span>
+            {o.note && <small>{o.note}</small>}
+          </button>
+        ))}
       </div>
     </div>
-  </section>
+  );
+}
+
+function QuoteTool({ onInquire }) {
+  const [color, setColor] = useState("bw");
+  const [size, setSize] = useState("a4");
+  const [paper, setPaper] = useState("any");
+  const [binding, setBinding] = useState("perfect");
+  const [finishes, setFinishes] = useState([]);
+  const [pages, setPages] = useState(128);
+  const [qty, setQty] = useState(100);
+
+  const est = estimate({ color, pages, qty, paper, binding, finishes });
+  const label = (list, id) => list.find((x) => x.id === id).label;
+  const colorLabel = PRICING.inside[color].label;
+  const tiers = PRICING.inside[color].tiers;
+  const current = tierOf(tiers, qty);
+
+  const spec = [
+    "【線上估價規格】",
+    `尺寸：${label(PRICING.sizes, size)}`,
+    `內頁：${colorLabel}，${money(pages)} 頁，紙張 ${label(PRICING.papers, paper)}`,
+    `裝訂：${label(PRICING.bindings, binding)}`,
+    `封面加工：${finishes.length ? finishes.map((f) => label(PRICING.finishes, f)).join("、") : "無"}`,
+    `數量：${money(qty)} 本`,
+    `線上估價：NT$ ${range(est.total.lo, est.total.hi)}（每本約 ${range(est.total.lo / qty, est.total.hi / qty)} 元）`,
+  ].join("\n");
+
+  return (
+    <section className="quote-tool" id="quote">
+      <div className="container reveal">
+        <div className="qt-head">
+          <div>
+            <span className="eyebrow">Instant estimate</span>
+            <h2>Quick price <span className="serif">preview</span><span className="han">線上估價</span></h2>
+          </div>
+          <p className="lede">選好規格，馬上看到印刷費用的大概範圍。滿意的話，可以直接帶著這份規格向我們詢價，不用再填一次。</p>
+        </div>
+
+        <div className="qt-grid">
+          <div className="qt-form">
+            <div className="qt-group" role="group" aria-label="內頁">
+              <h3><span className="n">1</span>內頁</h3>
+              <div className="qt-fields">
+              <Chips label="印刷顏色" value={color} onChange={setColor}
+                options={[{ id: "bw", label: "黑白", dot: "bw" }, { id: "color", label: "彩色", dot: "color" }]} />
+              <Chips label="成品尺寸" value={size} onChange={setSize} options={PRICING.sizes} />
+              <Chips label="內頁紙張" value={paper} onChange={setPaper} options={PRICING.papers} />
+              <NumberField id="qt-pages" label="頁數" unit="頁" value={pages} onChange={setPages} limits={PRICING.limits.pages} />
+            </div></div>
+
+            <div className="qt-group" role="group" aria-label="裝訂與封面">
+              <h3><span className="n">2</span>裝訂與封面</h3>
+              <div className="qt-fields">
+              <Chips label="裝訂方式" value={binding} onChange={setBinding} options={PRICING.bindings} />
+              <Chips label="封面加工（可複選，不需要可以不選）" multi value={finishes} onChange={setFinishes} options={PRICING.finishes} />
+            </div></div>
+
+            <div className="qt-group" role="group" aria-label="數量">
+              <h3><span className="n">3</span>數量</h3>
+              <div className="qt-fields">
+              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[50, 100, 300, 500, 1000]} />
+              {tiers.length > 1 && (
+                <div className="qt-tiers" aria-label="數量級距">
+                  {tiers.map((t, i) => (
+                    <button type="button" key={t.from} className={t === current ? "on" : ""} onClick={() => setQty(snap(t.from, PRICING.limits.qty))}>
+                      <span>{money(t.from)}{tiers[i + 1] ? `–${money(tiers[i + 1].from - 1)}` : " 以上"} 本</span>
+                      <b>每面 {t.lo === t.hi ? t.lo : `${t.lo}–${t.hi}`} 元</b>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div></div>
+          </div>
+
+          <aside className="qt-slip" aria-live="polite">
+            <span className="crop tl"></span><span className="crop tr"></span>
+            <span className="crop bl"></span><span className="crop br"></span>
+            <div className="slip-head">
+              <span>估價單</span>
+              <span>線上速算</span>
+            </div>
+            <dl className="slip-lines">
+              <div>
+                <dt>內頁印刷<small>{colorLabel} · {money(pages)} 頁 × {money(qty)} 本</small></dt>
+                <dd>{range(est.inside.lo, est.inside.hi)}</dd>
+              </div>
+              <div>
+                <dt>成書費<small>每本 {range(est.bookRate.lo, est.bookRate.hi)} 元 × {money(qty)} 本</small></dt>
+                <dd>{range(est.book.lo, est.book.hi)}</dd>
+              </div>
+              {est.pending.length > 0 && (
+                <div className="pending">
+                  <dt>{est.pending.join("、")}<small>依規格另計，正式報價時確認</small></dt>
+                  <dd>—</dd>
+                </div>
+              )}
+            </dl>
+            <div className="slip-total">
+              <div className="lbl">預估金額（未稅）</div>
+              <div className="price"><span className="currency">NT$</span>{range(est.total.lo, est.total.hi)}</div>
+              <div className="each">每本約 <b>{range(est.total.lo / qty, est.total.hi / qty)}</b> 元</div>
+            </div>
+            <button type="button" className="btn btn-primary slip-cta" onClick={() => onInquire(spec)}>
+              用這份規格詢價 <span className="arr">→</span>
+            </button>
+            <p className="slip-note">
+              線上估價僅供參考，實際金額依檔案、紙張與加工而定。收到需求後，我們會在 1 個工作日內提供正式報價單。
+              也可以直接來電 <a href="tel:0222265720">02-2226-5720</a>。
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -661,7 +788,7 @@ function App() {
           <a href="process.html" className={PAGE === "process" ? "active" : ""}><span className="num">03</span>流程</a>
           <a href={`${HOME}#contact`}><span className="num">04</span>聯絡</a>
         </div>
-        <a href={`${HOME}#contact`} className="btn btn-primary btn-sm">立即報價 <span className="arr">→</span></a>
+        <a href={`${HOME}#quote`} className="btn btn-primary btn-sm">線上估價 <span className="arr">→</span></a>
       </nav>
 
       {PAGE === "home" && (<>
@@ -755,7 +882,7 @@ function App() {
         </div>
       </section>
 
-      <QuoteTool />
+      <QuoteTool onInquire={(spec) => { setQuoteSpec(spec); document.querySelector("#contact").scrollIntoView({ behavior: "smooth" }); }} />
 
       <Contact spec={quoteSpec} onClearSpec={() => setQuoteSpec(null)} services={PRODUCTS.filter((p) => quoteList.includes(p.id)).map((p) => p.zh)} />
 
