@@ -74,7 +74,7 @@
   <link rel="stylesheet" href="styles.css?v=20261212" />
   <style>
     /* 載入畫面：程式載入前就顯示，畫面準備好後淡出（樣式直接寫在這裡，不用等 styles.css） */
-    #loader { position: fixed; inset: 0; z-index: 1000; background: #F4EFE6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; transition: opacity .5s ease, visibility .5s ease; }
+    #loader { position: fixed; inset: 0; z-index: 1000; background: #F4EFE6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; transition: opacity .8s ease, visibility .8s ease; }
     #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
     #loader .ld-mark { position: relative; padding: 26px 34px; }
     #loader .ld-mark img { display: block; width: 148px; height: auto; }
@@ -98,7 +98,10 @@
     document.addEventListener("DOMContentLoaded", function () {
       var root = document.getElementById("root"), el = document.getElementById("loader");
       if (!root || !el) return;
-      var hide = function () { el.classList.add("done"); setTimeout(function () { el.remove(); }, 700); };
+      // 載入畫面至少顯示 1.5 秒（從開始載入起算），再用 0.8 秒淡出，太快閃過會看不清楚
+      var hide = function () {
+        setTimeout(function () { el.classList.add("done"); setTimeout(function () { el.remove(); }, 1000); }, Math.max(0, 1500 - performance.now()));
+      };
       var ready = function () { return !!root.querySelector(":scope > :not(noscript)"); };
       if (ready()) return hide();
       var mo = new MutationObserver(function () { if (ready()) { mo.disconnect(); hide(); } });
