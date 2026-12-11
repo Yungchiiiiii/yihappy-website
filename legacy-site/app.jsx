@@ -353,14 +353,17 @@ const snap = (v, { min, max, step }) => {
   return Math.min(max, Math.max(min, Number.isFinite(n) ? n : min));
 };
 
-function estimate({ color, pages, qty, paper, binding, finishes }) {
-  const inside = tierOf(PRICING.inside[color].tiers, qty);
+function estimate({ color, pages, colorPages, qty, paper, binding, finishes }) {
+  // 混搭：彩色頁與黑白頁分開計價
+  const cp = color === "color" ? pages : color === "bw" ? 0 : Math.min(colorPages, pages);
+  const c = tierOf(PRICING.inside.color.tiers, qty), k = tierOf(PRICING.inside.bw.tiers, qty);
   const book = tierOf(PRICING.perBook.tiers, qty);
   const p = PRICING.papers.find((x) => x.id === paper);
   const perBookItems = [PRICING.bindings.find((x) => x.id === binding), ...PRICING.finishes.filter((x) => finishes.includes(x.id))];
   const paperAdd = p.add || 0;
   const extra = perBookItems.reduce((s, x) => s + (x.add || 0), 0);
-  const insideLine = { lo: pages * (inside.lo + paperAdd) * qty, hi: pages * (inside.hi + paperAdd) * qty };
+  const sheet = (r) => (cp * c[r] + (pages - cp) * k[r] + pages * paperAdd) * qty;
+  const insideLine = { lo: sheet("lo"), hi: sheet("hi") };
   const bookLine = { lo: (book.lo + extra) * qty, hi: (book.hi + extra) * qty };
   return {
     inside: insideLine, book: bookLine, bookRate: book,
@@ -371,7 +374,7 @@ function estimate({ color, pages, qty, paper, binding, finishes }) {
 }
 
 // 數字欄位：可以直接打字、按 − ＋、或拉滑桿
-function NumberField({ id, label, unit, value, onChange, limits, presets }) {
+function NumberField({ id, label, hint, unit, value, onChange, limits, presets }) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
   const commit = (v) => { const n = snap(v, limits); onChange(n); setText(String(n)); };
@@ -379,7 +382,7 @@ function NumberField({ id, label, unit, value, onChange, limits, presets }) {
     <div className="qt-num">
       <div className="qt-num-head">
         <label htmlFor={id}>{label}</label>
-        <span className="hint">{money(limits.min)}–{money(limits.max)} {unit}</span>
+        <span className="hint">{hint || `${money(limits.min)}–${money(limits.max)} ${unit}`}</span>
       </div>
       <div className="qt-num-row">
         <button type="button" className="step" aria-label={`減少${label}`} onClick={() => commit(value - limits.step)}>−</button>
@@ -431,23 +434,29 @@ function Chips({ label, options, value, onChange, multi }) {
 
 function QuoteTool({ onInquire }) {
   const [color, setColor] = useState("bw");
-  const [size, setSize] = useState("a4");
+  const [size, setSize] = useState("8k");
   const [paper, setPaper] = useState("any");
   const [binding, setBinding] = useState("perfect");
   const [finishes, setFinishes] = useState([]);
   const [pages, setPages] = useState(128);
-  const [qty, setQty] = useState(100);
+  const [colorPagesRaw, setColorPages] = useState(16);
+  const [qty, setQty] = useState(PRICING.limits.qty.min);
 
-  const est = estimate({ color, pages, qty, paper, binding, finishes });
+  // 混搭：另外填「其中彩色幾頁」，其餘算黑白
+  const mixed = color === "mix";
+  const pg = PRICING.limits.pages;
+  const colorLimits = { min: pg.step, max: pages - pg.step, step: pg.step };
+  const colorPages = Math.min(colorPagesRaw, colorLimits.max);
+  const est = estimate({ color, pages, colorPages, qty, paper, binding, finishes });
   const label = (list, id) => list.find((x) => x.id === id).label;
-  const colorLabel = PRICING.inside[color].label;
-  const tiers = PRICING.inside[color].tiers;
+  const colorLabel = mixed ? `彩色 ${money(colorPages)} 頁＋黑白 ${money(pages - colorPages)} 頁` : PRICING.inside[color].label;
+  const tiers = PRICING.inside[mixed ? "bw" : color].tiers;
   const current = tierOf(tiers, qty);
 
   const spec = [
     "【線上估價規格】",
     `尺寸：${label(PRICING.sizes, size)}`,
-    `內頁：${colorLabel}，${money(pages)} 頁，紙張 ${label(PRICING.papers, paper)}`,
+    `內頁：${colorLabel}，共 ${money(pages)} 頁，紙張 ${label(PRICING.papers, paper)}`,
     `裝訂：${label(PRICING.bindings, binding)}`,
     `封面加工：${finishes.length ? finishes.map((f) => label(PRICING.finishes, f)).join("、") : "無"}`,
     `數量：${money(qty)} 本`,
@@ -458,11 +467,8 @@ function QuoteTool({ onInquire }) {
     <section className="quote-tool" id="quote">
       <div className="container reveal">
         <div className="qt-head">
-          <div>
-            <span className="eyebrow">Instant estimate</span>
-            <h2>Quick price <span className="serif">preview</span><span className="han">線上估價</span></h2>
-          </div>
-          <p className="lede">選好規格，馬上看到印刷費用的大概範圍。滿意的話，可以直接帶著這份規格向我們詢價，不用再填一次。</p>
+          <span className="eyebrow">Instant estimate</span>
+          <h2>Quick price <span className="serif">preview</span><span className="han">線上估價</span></h2>
         </div>
 
         <div className="qt-grid">
@@ -471,10 +477,13 @@ function QuoteTool({ onInquire }) {
               <h3><span className="n">1</span>內頁</h3>
               <div className="qt-fields">
               <Chips label="印刷顏色" value={color} onChange={setColor}
-                options={[{ id: "bw", label: "黑白", dot: "bw" }, { id: "color", label: "彩色", dot: "color" }]} />
+                options={[{ id: "bw", label: "黑白", dot: "bw" }, { id: "color", label: "彩色", dot: "color" }, { id: "mix", label: "混搭", dot: "mix", note: "部分彩色" }]} />
               <Chips label="成品尺寸" value={size} onChange={setSize} options={PRICING.sizes} />
               <Chips label="內頁紙張" value={paper} onChange={setPaper} options={PRICING.papers} />
-              <NumberField id="qt-pages" label="頁數" unit="頁" value={pages} onChange={setPages} limits={PRICING.limits.pages} />
+              <NumberField id="qt-pages" label={mixed ? "總頁數（彩色加黑白）" : "頁數"} unit="頁" value={pages} onChange={setPages} limits={pg} />
+              {mixed && (
+                <NumberField id="qt-color-pages" label="其中彩色頁數" hint={`其餘 ${money(pages - colorPages)} 頁印黑白`} unit="頁" value={colorPages} onChange={setColorPages} limits={colorLimits} />
+              )}
             </div></div>
 
             <div className="qt-group" role="group" aria-label="裝訂與封面">
@@ -487,7 +496,7 @@ function QuoteTool({ onInquire }) {
             <div className="qt-group" role="group" aria-label="數量">
               <h3><span className="n">3</span>數量</h3>
               <div className="qt-fields">
-              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[50, 100, 300, 500, 1000]} />
+              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[10, 50, 100, 300, 500, 1000]} />
               {tiers.length > 1 && (
                 <div className="qt-tiers" aria-label="數量級距">
                   {tiers.map((t, i) => (
@@ -510,7 +519,7 @@ function QuoteTool({ onInquire }) {
             </div>
             <dl className="slip-lines">
               <div>
-                <dt>內頁印刷<small>{colorLabel} · {money(pages)} 頁 × {money(qty)} 本</small></dt>
+                <dt>內頁印刷<small>{mixed ? colorLabel : `${colorLabel} · ${money(pages)} 頁`} × {money(qty)} 本</small></dt>
                 <dd>{range(est.inside.lo, est.inside.hi)}</dd>
               </div>
               <div>
@@ -1038,4 +1047,3 @@ function App() {
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-document.documentElement.classList.remove("js-loading");
