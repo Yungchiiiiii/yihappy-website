@@ -169,7 +169,7 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(500px, 0.94fr); gap: clamp(56px, 6vw, 104px); align-items: center; }
 .hero-copy { max-width: 760px; }
 .hero h1 { font-family: var(--font-display); font-size: var(--t-display); line-height: 0.94; letter-spacing: -0.028em; font-weight: 400; }
-.hero h1 .han { display: block; font-family: var(--font-han-display); font-size: 0.58em; line-height: 1.04; letter-spacing: 0.02em; margin-top: 0.2em; color: var(--ink-2); }
+.hero h1 .han { display: block; font-family: var(--serif-zh); font-weight: 500; font-size: 0.36em; line-height: 1.3; letter-spacing: 0.16em; margin-top: 0.7em; color: var(--ink-2); }
 .hero h1 .it { font-style: italic; color: var(--accent); }
 .hero-sub { font-size: clamp(16px, 1.05vw, 18px); color: var(--ink-soft); max-width: 38ch; line-height: 1.62; margin-top: 24px; }
 .hero-actions { display: flex; gap: 14px; margin-top: 36px; flex-wrap: wrap; }
@@ -466,8 +466,7 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .done-box .seal { width: 132px; height: 132px; flex-shrink: 0; border: 2px solid var(--accent); border-radius: 50%; outline: 1px solid var(--accent); outline-offset: -8px; color: var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transform: rotate(-9deg); }
 .done-box .seal b { font-size: 26px; font-weight: 600; letter-spacing: 0.14em; margin-right: -0.14em; padding: 3px 0; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
 .done-box .seal i { font-style: normal; font-size: 11px; letter-spacing: 0.22em; margin-right: -0.22em; }
-.map-frame { aspect-ratio: 16/9; overflow: hidden; background: var(--paper-2); filter: grayscale(1) sepia(0.28) contrast(0.95); transition: filter .4s ease; margin-top: 28px; }
-.map-frame:hover { filter: grayscale(0) contrast(1); }
+.map-frame { aspect-ratio: 16/9; overflow: hidden; background: var(--paper-2); margin-top: 28px; }
 .map-frame iframe { width: 100%; height: 100%; border: 0; }
 .contact :is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
@@ -477,6 +476,8 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .static h2 { font-size: 20px; margin: 36px 0 12px; }
 .static :is(p, li) { line-height: 1.9; }
 .static a { color: var(--ink); }
+/* 程式載入中先不顯示備用文字，免得重新整理時閃一下；載入失敗才顯示 */
+.js-loading .static { visibility: hidden; }
 
 /* Footer */
 .footer { background: var(--ink); color: var(--paper); padding: 80px 0 32px; position: relative; z-index: 2; }
