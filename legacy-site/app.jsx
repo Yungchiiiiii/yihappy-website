@@ -760,15 +760,6 @@ function App() {
   const [trayHidden,  setTrayHidden] = useState(true);
   const [quoteSpec,   setQuoteSpec]  = useState(null); // 估價完帶去聯絡表單的規格
 
-  // 畫面準備好了，把 HTML 裡的載入畫面淡出
-  useEffect(() => {
-    const el = document.getElementById("loader");
-    if (!el) return;
-    el.classList.add("done");
-    const t = setTimeout(() => el.remove(), 700);
-    return () => clearTimeout(t);
-  }, []);
-
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
     window.addEventListener("scroll", onScroll);
