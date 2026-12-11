@@ -545,52 +545,56 @@ function openNow() {
   return !["Sat", "Sun"].includes(get("weekday")) && h >= 9 && h < 22;
 }
 
+// 詢問表單直接寄到公司信箱（FormSubmit）；信箱第一次收到表單時要先點啟用信
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/" + MAIL;
 const WANTS = ["教科書印刷", "數位短版印刷", "精裝平裝書籍", "企業形象印刷品", "客製化印刷服務", "還不確定"];
 
 function Contact({ spec, onClearSpec, services }) {
-  const [sent, setSent] = useState(null);   // 送出後保留信件內容，郵件軟體沒開也能複製
+  const [status, setStatus] = useState("idle"); // idle → sending → ok／fail
+  const [sent, setSent] = useState(null);       // 寄送失敗時保留內容，讓客戶可以改用 Email 寄
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(null);
   const [want, setWant] = useState(null);
   useEffect(() => { try { setOpen(openNow()); } catch (e) {} }, []);
   const picked = want || services[0] || WANTS[0];
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (status === "sending") return;
     const data = new FormData(e.target);
     const v = (k) => (data.get(k) || "").trim();
-    const body = [
-      "您好，我想詢問印刷服務：",
-      "",
-      `姓名：${v("name")}`,
-      `公司／單位：${v("company")}`,
-      `電話：${v("phone")}`,
-      `Email：${v("email")}`,
-      `想印什麼：${picked}`,
-      ...(spec ? ["", spec] : []),
-      "",
-      "需求說明：",
-      v("message"),
-    ].join("\n");
+    if (v("_honey")) return; // 給機器人填的隱藏欄位
+    const fields = {
+      姓名: v("name"), "公司／單位": v("company"), 電話: v("phone"), Email: v("email"),
+      想印什麼: picked, ...(spec ? { 估價規格: spec.split("\n").slice(1).join("\n") } : {}), 需求說明: v("message"),
+    };
     const subject = `【網站詢價】${picked}／${v("company") || v("name")}`;
-    window.location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setSent(body);
+    setSent({ subject, body: Object.entries(fields).map(([k, x]) => `${k}：${x}`).join("\n") });
     setCopied(false);
+    setStatus("sending");
+    try {
+      const r = await fetch(FORM_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ _subject: subject, _template: "table", _captcha: "false", ...(v("email") ? { _replyto: v("email") } : {}), ...fields }),
+      });
+      const j = await r.json();
+      if (!r.ok || String(j.success) !== "true") throw new Error("send failed");
+      setStatus("ok");
+    } catch (err) {
+      setStatus("fail");
+    }
   };
 
   const copy = () => {
-    if (navigator.clipboard) navigator.clipboard.writeText(sent).then(() => setCopied(true)).catch(() => {});
+    if (navigator.clipboard) navigator.clipboard.writeText(sent.body).then(() => setCopied(true)).catch(() => {});
   };
 
   return (
     <section id="contact" className="contact">
       <div className="container">
-        <div className="section-head reveal">
+        <div className="section-head section-head--solo reveal">
           <h2>Let's <span className="serif">talk</span><span className="han">聯絡我們</span></h2>
-          <p className="lede">
-            急件加印、長期合作，或只是想問問怎麼印比較好，都歡迎來電或留下需求。
-            我們會在 1 個工作日內回覆，報價不收費。
-          </p>
         </div>
 
         <div className="talk reveal">
@@ -622,9 +626,10 @@ function Contact({ spec, onClearSpec, services }) {
                 src="https://www.google.com/maps?q=新北市中和區中山路二段530號&output=embed"
               ></iframe>
             </div>
+            <p className="motto">急件加印、長期合作，或只是想問問怎麼印比較好，都歡迎來電或留下需求。</p>
           </div>
 
-          {sent === null ? (
+          {status === "idle" || status === "sending" ? (
             <form className="rows" onSubmit={submit}>
               <h3>線上詢問</h3>
               <label className="row">
@@ -664,28 +669,42 @@ function Contact({ spec, onClearSpec, services }) {
                   placeholder={spec ? "還有要補充的嗎？例如希望的交期、送貨地點" : "例如：A4 黑白 200 頁、膠裝、300 本，月底前交貨"}
                 ></textarea>
               </label>
+              <input className="honey" type="text" name="_honey" tabIndex="-1" autoComplete="off" aria-hidden="true" />
               <div className="send">
-                <span className="note">送出後會開啟您的郵件軟體，確認內容後寄出即可。</span>
-                <button type="submit" className="btn btn-primary">送出詢問 <span className="arr">→</span></button>
+                <span className="note">1 個工作日內回覆，報價不收費。</span>
+                <button type="submit" className="btn btn-primary" disabled={status === "sending"}>
+                  {status === "sending" ? "送出中…" : <span>送出詢問 <span className="arr">→</span></span>}
+                </button>
               </div>
             </form>
+          ) : status === "ok" ? (
+            <div className="rows done" role="status">
+              <h3>線上詢問</h3>
+              <div className="done-box">
+                <span className="tick" aria-hidden="true">✓</span>
+                <p className="big">已成功送出，謝謝您。</p>
+                <p>我們收到您的詢問了，會在 1 個工作日內以電話或 Email 回覆。急件歡迎直接來電 <a href="tel:0222265720">02-2226-5720</a>。</p>
+                <button type="button" className="btn btn-ghost" onClick={() => { setStatus("idle"); setSent(null); if (spec) onClearSpec(); }}>再填一份</button>
+              </div>
+            </div>
           ) : (
-            <div className="rows" role="status">
-              <h3>已開啟郵件草稿</h3>
+            <div className="rows" role="alert">
+              <h3>沒有送出成功</h3>
               <div className="row top">
-                <span className="k">下一步</span>
+                <span className="k">怎麼辦</span>
                 <span className="v small">
-                  請在郵件軟體確認內容後寄出，我們會在 1 個工作日內回覆。郵件沒有跳出來的話，可以複製下面的內容寄到{" "}
-                  <a href={`mailto:${MAIL}`}>{MAIL}</a>，或直接來電 <a href="tel:0222265720">02-2226-5720</a>。
+                  可能是網路不穩，請再試一次。也可以把下面的內容直接寄到{" "}
+                  <a href={`mailto:${MAIL}?subject=${encodeURIComponent(sent.subject)}&body=${encodeURIComponent(sent.body)}`}>{MAIL}</a>，
+                  或來電 <a href="tel:0222265720">02-2226-5720</a>。
                 </span>
               </div>
               <div className="row top">
-                <span className="k">信件內容</span>
-                <pre>{sent}</pre>
+                <span className="k">您填的內容</span>
+                <pre>{sent.body}</pre>
               </div>
               <div className="send">
-                <button type="button" className="btn btn-ghost" onClick={() => setSent(null)}>返回修改</button>
-                <button type="button" className="btn btn-primary" onClick={copy}>{copied ? "已複製 ✓" : "複製內容"}</button>
+                <button type="button" className="btn btn-ghost" onClick={copy}>{copied ? "已複製 ✓" : "複製內容"}</button>
+                <button type="button" className="btn btn-primary" onClick={() => setStatus("idle")}>返回再試一次</button>
               </div>
             </div>
           )}
