@@ -545,38 +545,51 @@ function openNow() {
   return !["Sat", "Sun"].includes(get("weekday")) && h >= 9 && h < 22;
 }
 
+// 句子裡的空格：寬度跟著字數長，看起來像在一封信上填空
+function Blank({ label, placeholder, ...rest }) {
+  const [v, setV] = useState("");
+  const em = (s) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : 0.58), 0);
+  return (
+    <input
+      className={"blank " + (v ? "filled" : "")} aria-label={label} placeholder={placeholder} value={v}
+      onChange={(e) => setV(e.target.value)}
+      style={{ width: `${Math.max(em(v || placeholder), 3) + 0.5}em` }}
+      {...rest}
+    />
+  );
+}
+
+const WANTS = ["教科書印刷", "數位短版印刷", "精裝平裝書籍", "企業形象印刷品", "客製化印刷服務", "還不確定，想先聊聊"];
+
 function Contact({ spec, onClearSpec, services }) {
   const [sent, setSent] = useState(null);   // 送出後保留信件內容，郵件軟體沒開也能複製
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(null);
+  const [want, setWant] = useState(null);
   useEffect(() => { try { setOpen(openNow()); } catch (e) {} }, []);
+  const picked = want || services[0] || WANTS[0];
 
   const submit = (e) => {
     e.preventDefault();
     const data = new FormData(e.target);
     const v = (k) => (data.get(k) || "").trim();
     const body = [
-      "您好，我想詢問印刷服務：",
-      "",
-      `姓名：${v("name")}`,
-      `公司／單位：${v("company")}`,
-      `電話：${v("phone")}`,
-      `Email：${v("email")}`,
-      `需求類型：${v("service")}`,
+      `您好，我是${v("name")}${v("company") ? `，來自${v("company")}` : ""}。`,
+      `想請倚樂印：${picked}`,
       ...(spec ? ["", spec] : []),
+      ...(v("message") ? ["", v("message")] : []),
       "",
-      "需求說明：",
-      v("message"),
+      `電話：${v("phone")}`,
+      ...(v("email") ? [`Email：${v("email")}`] : []),
     ].join("\n");
-    const subject = `【網站詢價】${v("service")}／${v("company") || v("name")}`;
+    const subject = `【網站詢價】${picked}／${v("company") || v("name")}`;
     window.location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setSent(body);
     setCopied(false);
   };
 
   const copy = () => {
-    const done = () => setCopied(true);
-    if (navigator.clipboard) navigator.clipboard.writeText(sent).then(done).catch(() => {});
+    if (navigator.clipboard) navigator.clipboard.writeText(sent).then(() => setCopied(true)).catch(() => {});
   };
 
   return (
@@ -585,33 +598,84 @@ function Contact({ spec, onClearSpec, services }) {
         <div className="section-head reveal">
           <h2>Let's <span className="serif">talk</span><span className="han">聯絡我們</span></h2>
           <p className="lede">
-            急件加印、長期合作，或只是想問問怎麼印比較好，都歡迎來電或留下需求。
-            我們會在 1 個工作日內回覆，報價不收費。
+            急件加印、長期合作，或只是想問問怎麼印比較好，都歡迎。
+            把下面這幾句話填完寄給我們，或直接打電話，1 個工作日內回覆，報價不收費。
           </p>
         </div>
 
-        <div className="contact-grid reveal">
-          <div className="contact-side">
-            <div className="channels">
-              <a className="channel" href="tel:0222265720">
-                <span className="k">電話</span>
-                <span className="v num">02-2226-5720</span>
-                <span className="d">
-                  {open !== null && <i className={"status " + (open ? "on" : "")}></i>}
-                  {open === null ? "" : open ? "現在營業中 · " : "目前休息中 · "}週一至週五 09:00–22:00
-                </span>
-              </a>
-              <a className="channel" href={`mailto:${MAIL}`}>
-                <span className="k">Email</span>
-                <span className="v">{MAIL}</span>
-                <span className="d">可直接附上檔案或規格，1 個工作日內回覆</span>
-              </a>
-              <a className="channel" href={MAP_URL} target="_blank" rel="noopener">
-                <span className="k">地址</span>
-                <span className="v">新北市中和區中山路二段 530 號 4 樓之一</span>
-                <span className="d">在 Google 地圖開啟 ↗</span>
-              </a>
+        <div className="talk reveal">
+          {sent === null ? (
+            <form className="letter" onSubmit={submit}>
+              <p>
+                您好，我是
+                <Blank label="姓名" name="name" placeholder="您的大名" autoComplete="name" required />
+                ，來自
+                <Blank label="公司或單位" name="company" placeholder="公司或單位（可不填）" autoComplete="organization" />
+                。
+              </p>
+              <p>這次想請倚樂印</p>
+              <div className="wants" role="radiogroup" aria-label="想印什麼">
+                {WANTS.map((w) => (
+                  <button type="button" key={w} role="radio" aria-checked={picked === w} className={picked === w ? "on" : ""} onClick={() => setWant(w)}>{w}</button>
+                ))}
+              </div>
+              {spec && (
+                <div className="spec-note">
+                  <div className="spec-head">
+                    <span>已附上剛剛估價的規格</span>
+                    <button type="button" onClick={onClearSpec}>拿掉</button>
+                  </div>
+                  <pre>{spec.split("\n").slice(1).join("\n")}</pre>
+                </div>
+              )}
+              <textarea
+                name="message" aria-label="需求說明" required={!spec} rows="2"
+                onInput={(e) => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }}
+                placeholder={spec ? "還有要補充的嗎？例如希望的交期、送貨地點。" : "簡單說說規格就好，例如：A4 黑白 200 頁、膠裝、300 本，月底前要。"}
+              ></textarea>
+              <p>
+                請打
+                <Blank label="電話" name="phone" type="tel" inputMode="tel" placeholder="您的電話" autoComplete="tel" required />
+                找我，或回信到
+                <Blank label="Email" name="email" type="email" placeholder="Email（可不填）" autoComplete="email" />
+                。
+              </p>
+              <div className="send">
+                <button type="submit" className="btn btn-primary">寄出詢問 <span className="arr">→</span></button>
+                <span className="note">按下後會開啟您的郵件軟體，信已經幫您寫好，確認後寄出即可。</span>
+              </div>
+            </form>
+          ) : (
+            <div className="letter letter-done" role="status">
+              <p>信已經幫您寫好了。</p>
+              <p className="small">
+                請在郵件軟體按下寄出，我們會在 1 個工作日內回覆。郵件沒有跳出來的話，可以複製下面的內容寄到{" "}
+                <a href={`mailto:${MAIL}`}>{MAIL}</a>，或直接來電 <a href="tel:0222265720">02-2226-5720</a>。
+              </p>
+              <pre>{sent}</pre>
+              <div className="send">
+                <button type="button" className="btn btn-primary" onClick={copy}>{copied ? "已複製 ✓" : "複製內容"}</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setSent(null)}>返回修改</button>
+              </div>
             </div>
+          )}
+
+          <aside className="direct">
+            <span className="vertical" aria-hidden="true">{[..."來電 來信 來訪"].map((ch, i) => <i key={i}>{ch}</i>)}</span>
+            <div className="k">想直接說比較快</div>
+            <a className="tel" href="tel:0222265720">02-2226-5720</a>
+            <div className="hours">
+              {open !== null && <i className={"status " + (open ? "on" : "")}></i>}
+              {open === null ? "" : open ? "現在營業中 · " : "目前休息中 · "}週一至週五 09:00–22:00
+            </div>
+            <a className="row" href={`mailto:${MAIL}`}>
+              <span>寫信</span>
+              <b>{MAIL}</b>
+            </a>
+            <a className="row" href={MAP_URL} target="_blank" rel="noopener">
+              <span>來訪</span>
+              <b>新北市中和區中山路二段 530 號 4 樓之一 <i className="ext">↗</i></b>
+            </a>
             <div className="map-frame">
               <iframe
                 loading="lazy"
@@ -619,72 +683,7 @@ function Contact({ spec, onClearSpec, services }) {
                 src="https://www.google.com/maps?q=新北市中和區中山路二段530號&output=embed"
               ></iframe>
             </div>
-          </div>
-
-          {sent === null ? (
-            <form className="form" onSubmit={submit}>
-              <h3>留下需求，我們回覆報價</h3>
-              <div className="field">
-                <label htmlFor="cf-name">姓名 <em>必填</em></label>
-                <input id="cf-name" type="text" name="name" autoComplete="name" required />
-              </div>
-              <div className="field">
-                <label htmlFor="cf-company">公司／單位</label>
-                <input id="cf-company" type="text" name="company" autoComplete="organization" />
-              </div>
-              <div className="field">
-                <label htmlFor="cf-phone">電話 <em>必填</em></label>
-                <input id="cf-phone" type="tel" name="phone" autoComplete="tel" inputMode="tel" required />
-              </div>
-              <div className="field">
-                <label htmlFor="cf-email">Email</label>
-                <input id="cf-email" type="email" name="email" autoComplete="email" />
-              </div>
-              <div className="field full">
-                <label htmlFor="cf-service">想印什麼</label>
-                <select id="cf-service" name="service" defaultValue={services[0] || "教科書印刷"} key={services[0] || "none"}>
-                  <option>教科書印刷</option>
-                  <option>數位短版印刷</option>
-                  <option>精裝平裝書籍</option>
-                  <option>企業形象印刷品</option>
-                  <option>客製化印刷服務</option>
-                  <option>還不確定，想先討論</option>
-                </select>
-              </div>
-              {spec && (
-                <div className="field full spec-box">
-                  <div className="spec-head">
-                    <span>已附上線上估價的規格</span>
-                    <button type="button" onClick={onClearSpec}>移除</button>
-                  </div>
-                  <pre>{spec.split("\n").slice(1).join("\n")}</pre>
-                </div>
-              )}
-              <div className="field full">
-                <label htmlFor="cf-message">需求說明 {!spec && <em>必填</em>}</label>
-                <textarea id="cf-message" name="message" required={!spec} rows="4"
-                  placeholder={spec ? "還有其他要補充的嗎？例如期望交期、送貨地點" : "例如：A4 黑白講義 200 頁、膠裝、300 本，希望月底前交貨"}></textarea>
-              </div>
-              <div className="form-submit">
-                <span className="note">送出後會開啟您的郵件軟體，確認內容後寄出即可。</span>
-                <button type="submit" className="btn btn-primary">送出詢問 <span className="arr">→</span></button>
-              </div>
-            </form>
-          ) : (
-            <div className="form form-done" role="status">
-              <h3>已開啟郵件草稿</h3>
-              <p>請在郵件軟體確認內容後按下寄出，我們會在 1 個工作日內回覆。</p>
-              <p className="alt">
-                郵件沒有跳出來？可以複製下面的內容，寄到 <a href={`mailto:${MAIL}`}>{MAIL}</a>，
-                或直接來電 <a href="tel:0222265720">02-2226-5720</a>。
-              </p>
-              <pre>{sent}</pre>
-              <div className="form-submit">
-                <button type="button" className="btn btn-ghost" onClick={() => setSent(null)}>返回修改</button>
-                <button type="button" className="btn btn-primary" onClick={copy}>{copied ? "已複製 ✓" : "複製內容"}</button>
-              </div>
-            </div>
-          )}
+          </aside>
         </div>
       </div>
     </section>
