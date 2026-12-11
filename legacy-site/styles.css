@@ -20,6 +20,7 @@
   --font-han-display: var(--font-zh-title);
   --font-sans:        "Times New Roman", Times, var(--font-zh-body);
   --font-mono:        "Times New Roman", Times, var(--font-zh-body);
+  --serif-zh:         "Noto Serif TC", "Songti TC", "PMingLiU", serif;
 
   --maxw:   1720px;
   --pad-x:  clamp(20px, 4vw, 64px);
@@ -61,7 +62,6 @@ img { max-width: 100%; display: block; }
 
 .han { font-family: var(--font-han-display); }
 .hero h1 .han,
-.section-head h2 .han,
 .product-card .body h3 .han,
 .modal h3 .han,
 .quote-tool h2 .han {
@@ -198,8 +198,11 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 /* Section heads */
 .section-head { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: end; margin-bottom: 64px; }
 .section-head--solo { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
-.section-head h2 { font-family: var(--font-display); font-size: var(--t-h1); line-height: 1; letter-spacing: -0.025em; font-weight: 400; }
-.section-head h2 .han { display: block; font-family: var(--font-han-display); font-size: 0.5em; margin-top: 0.2em; color: var(--ink-2); letter-spacing: 0.02em; }
+/* 全站共用的區塊標題 */
+.sec-title { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.sec-title .en { font-family: var(--font-display); font-style: italic; font-size: clamp(20px, 1.7vw, 26px); line-height: 1; color: var(--accent); display: inline-flex; align-items: center; gap: 16px; }
+.sec-title .en::after { content: ""; width: 56px; height: 1px; background: var(--accent); }
+.sec-title h2 { font-family: var(--serif-zh); font-weight: 600; font-size: clamp(44px, 5vw, 76px); line-height: 1.15; letter-spacing: 0.14em; color: var(--ink); }
 .section-head .lede { font-size: 17px; color: var(--ink-soft); max-width: 46ch; line-height: 1.65; }
 
 /* About */
@@ -223,8 +226,9 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 /* Products */
 .products { background: var(--paper-3); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .svc-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; margin-bottom: 12px; }
-.svc-head h2 { font-family: var(--font-display); font-size: var(--t-h1); line-height: 1; letter-spacing: -0.025em; font-weight: 400; }
-.svc-head h2 .han { display: block; font-family: var(--font-han-display); font-size: 0.5em; margin-top: 0.22em; color: var(--ink-2); letter-spacing: 0.04em; }
+.svc-head .sec-title { align-items: center; }
+.svc-head .sec-title h2 { margin-right: -0.14em; }
+.svc-head .sec-title .en::before { content: ""; width: 56px; height: 1px; background: var(--accent); }
 .svc-head p { font-size: 16px; color: var(--ink-soft); line-height: 1.7; }
 .marquee { margin: 40px 0 64px; overflow: hidden; position: relative; padding: 24px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .marquee::before,
@@ -398,11 +402,7 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .qt-bar { display: none; }
 
 /* Contact：左右兩欄都是「一列一個標題」，只用細線分隔，不加框；米色底、紅色點綴、內容用宋體 */
-.contact { background: var(--paper); border-top: 1px solid var(--rule); --serif-zh: "Noto Serif TC", "Songti TC", "PMingLiU", serif; }
-.contact-title { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: clamp(44px, 5vw, 76px); }
-.contact-title .en { font-family: var(--font-display); font-style: italic; font-size: clamp(20px, 1.7vw, 26px); line-height: 1; color: var(--accent); display: inline-flex; align-items: center; gap: 16px; }
-.contact-title .en::after { content: ""; width: 56px; height: 1px; background: var(--accent); }
-.contact-title h2 { font-family: var(--serif-zh); font-weight: 600; font-size: clamp(44px, 5vw, 76px); line-height: 1.15; letter-spacing: 0.14em; color: var(--ink); }
+.contact { background: var(--paper); border-top: 1px solid var(--rule); }
 .talk { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(40px, 7vw, 130px); align-items: start; font-family: var(--font-zh-body); }
 .rows { display: flex; flex-direction: column; min-width: 0; }
 .rows h3 { font-family: var(--serif-zh); font-size: 15px; font-weight: 600; letter-spacing: 0.32em; color: var(--accent); padding-bottom: 16px; border-bottom: 1px solid var(--accent); display: flex; align-items: center; gap: 12px; }
@@ -444,23 +444,17 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .rows .send .btn-primary:hover { background: var(--accent-2); }
 .rows .honey { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .rows .motto { font-family: var(--serif-zh); font-size: 15px; line-height: 2; letter-spacing: 0.08em; color: var(--ink-soft); margin-top: 22px; padding-left: 16px; border-left: 2px solid var(--accent); }
-.done-box { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; padding: clamp(36px, 5vw, 64px) 0; border-bottom: 1px solid var(--rule); font-family: var(--serif-zh); }
+.done-box { display: flex; padding: clamp(36px, 5vw, 64px) 0; border-bottom: 1px solid var(--rule); font-family: var(--serif-zh); }
 .done-box .big { font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: 0.06em; color: var(--ink); margin-bottom: 12px; }
 .done-box p { font-size: 16px; line-height: 2; color: var(--ink-2); }
 .done-box a { color: var(--accent); }
-/* 款式 a：紅色圓形打勾 */
-.done-box .tick { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 24px; font-family: var(--font-zh-body); }
-/* 款式 b：像印章蓋在單子上 */
-.done-b { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 28px 40px; }
-.done-b .done-text { flex: 1 1 calc(100% - 180px); min-width: 240px; }
-.done-b .btn { margin-left: 172px; }
+/* 像印章蓋在單子上 */
+.done-box { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 28px 40px; }
+.done-box .done-text { flex: 1 1 calc(100% - 180px); min-width: 240px; }
+.done-box .btn { margin-left: 172px; }
 .done-box .seal { width: 132px; height: 132px; flex-shrink: 0; border: 2px solid var(--accent); border-radius: 50%; outline: 1px solid var(--accent); outline-offset: -8px; color: var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transform: rotate(-9deg); }
 .done-box .seal b { font-size: 26px; font-weight: 600; letter-spacing: 0.14em; margin-right: -0.14em; padding: 3px 0; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
 .done-box .seal i { font-style: normal; font-size: 11px; letter-spacing: 0.22em; margin-right: -0.22em; }
-/* 款式 c：附上一張收執聯，列出剛剛送出的內容 */
-.done-box .stub { align-self: stretch; background: var(--paper-3); padding: 22px 26px 24px; border-top: 2px solid var(--accent); box-shadow: 0 30px 50px -40px rgba(28,26,23,0.45); }
-.done-box .stub-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed rgba(28,26,23,0.25); font-size: 14px; letter-spacing: 0.2em; }
-.done-box .stub-head span:last-child { color: var(--accent); letter-spacing: 0.1em; }
 .map-frame { aspect-ratio: 16/9; overflow: hidden; background: var(--paper-2); filter: grayscale(1) sepia(0.28) contrast(0.95); transition: filter .4s ease; margin-top: 28px; }
 .map-frame:hover { filter: grayscale(0) contrast(1); }
 .map-frame iframe { width: 100%; height: 100%; border: 0; }
@@ -545,7 +539,7 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
   .rows .v small { margin-left: 0; display: flex; margin-top: 4px; }
   .rows textarea { margin-top: 0; }
   .rows .send .btn { width: 100%; justify-content: center; }
-  .done-b .btn { margin-left: 0; }
+  .done-box .btn { margin-left: 0; }
 }
 
 /* 流程分頁 */

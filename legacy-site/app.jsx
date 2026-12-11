@@ -332,6 +332,16 @@ function ProcessScroller() {
   );
 }
 
+// 全站共用的區塊標題：紅色英文小字加一條線，下面是宋體中文大標
+function SecTitle({ en, zh }) {
+  return (
+    <div className="sec-title">
+      <span className="en">{en}</span>
+      <h2>{zh}</h2>
+    </div>
+  );
+}
+
 // ───────── 線上估價 ─────────
 // 價目表在 pricing.js（window.YH_PRICING）；這裡只負責計算和畫面
 const PRICING = window.YH_PRICING;
@@ -532,8 +542,6 @@ function openNow() {
 const FORM_ENDPOINT = "https://formsubmit.co/ajax/" + MAIL;
 // 點 Email 直接開 Gmail 的寫信畫面
 const GMAIL_URL = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(MAIL);
-// 送出成功畫面的款式（a／b／c）；網址加 ?done=b 可以預覽其他款
-const DONE_STYLE = new URLSearchParams(location.search).get("done") || "a";
 const WANTS = ["教科書印刷", "數位短版印刷", "精裝平裝書籍", "企業形象印刷品", "客製化印刷服務", "還不確定"];
 
 function Contact({ spec, onClearSpec, services }) {
@@ -580,9 +588,8 @@ function Contact({ spec, onClearSpec, services }) {
   return (
     <section id="contact" className="contact">
       <div className="container">
-        <div className="contact-title reveal">
-          <span className="en">Let's talk</span>
-          <h2>聯絡我們</h2>
+        <div className="section-head section-head--solo reveal">
+          <SecTitle en="Let's talk" zh="聯絡我們" />
         </div>
 
         <div className="talk reveal">
@@ -668,11 +675,8 @@ function Contact({ spec, onClearSpec, services }) {
           ) : status === "ok" ? (
             <div className="rows done" role="status">
               <h3>線上詢問</h3>
-              <div className={"done-box done-" + DONE_STYLE}>
-                {DONE_STYLE === "a" && <span className="tick" aria-hidden="true">✓</span>}
-                {DONE_STYLE === "b" && (
-                  <span className="seal" aria-hidden="true"><i>倚樂</i><b>已收件</b><i>RECEIVED</i></span>
-                )}
+              <div className="done-box">
+                <span className="seal" aria-hidden="true"><i>倚樂</i><b>已收件</b><i>RECEIVED</i></span>
                 <div className="done-text">
                   <p className="big">已成功送出，謝謝您。</p>
                   <p>
@@ -680,12 +684,6 @@ function Contact({ spec, onClearSpec, services }) {
                     急件歡迎直接來電 <a href="tel:0222265720">02-2226-5720</a>。
                   </p>
                 </div>
-                {DONE_STYLE === "c" && (
-                  <div className="stub">
-                    <div className="stub-head"><span>詢問單</span><span>已送出 ✓</span></div>
-                    <pre>{sent.body}</pre>
-                  </div>
-                )}
                 <button type="button" className="btn btn-ghost" onClick={() => { setStatus("idle"); setSent(null); if (spec) onClearSpec(); }}>再填一份</button>
               </div>
             </div>
@@ -822,7 +820,7 @@ function App() {
       <section id="products" className="products">
         <div className="container">
           <div className="svc-head reveal">
-            <h2>Our <span className="serif">services</span></h2>
+            <SecTitle en="Our services" zh="印刷服務" />
             <p>五大服務皆由廠內職人全程把關。點卡片看細節，或直接加入報價清單。</p>
           </div>
         </div>
@@ -878,7 +876,7 @@ function App() {
       <section id="process" className="process process-page">
         <div className="container">
           <div className="section-head reveal">
-            <h2>Our <span className="serif">process</span><span className="han">服務流程</span></h2>
+            <SecTitle en="Our process" zh="服務流程" />
             <p className="lede">五個階段，全程透明。從頭到尾負責到底，有問題一定找得到人。往下捲動，一步一步看。</p>
           </div>
         </div>
@@ -901,7 +899,7 @@ function App() {
       {/* ABOUT */}
       <section id="about" className="container about-page">
         <div className="section-head section-head--solo reveal">
-          <h2>About <span className="serif">us</span><span className="han">關於倚樂</span></h2>
+          <SecTitle en="About us" zh="關於倚樂" />
         </div>
         <div className="about-grid">
           <figure className="hero-print about-print reveal">
