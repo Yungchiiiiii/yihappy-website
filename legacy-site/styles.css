@@ -296,7 +296,7 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .hp { position: relative; --rail: clamp(64px, 6vw, 104px); padding: clamp(24px, 5vh, 64px) 0 clamp(40px, 8vh, 96px); }
 .hp-step { padding: clamp(36px, 6vh, 80px) 0 clamp(36px, 6vh, 80px) var(--rail); }
 /* 畫圖的時候整步停在畫面中間偏下，捲完停留的距離（.hp-hold）才往上離開 */
-.hp-pin { position: sticky; top: max(130px, 17vh); display: grid; grid-template-columns: minmax(240px, 0.62fr) 1.6fr; gap: clamp(32px, 4vw, 72px); align-items: start; }
+.hp-pin { position: sticky; top: max(130px, 17vh); display: grid; grid-template-columns: minmax(240px, 0.62fr) 1.6fr; gap: var(--gap); align-items: start; }
 .hp-hold { height: 100vh; height: 100svh; }
 @media (max-height: 560px) { .hp-pin { position: static; } .hp-hold { height: 0; } }
 .hp-rail { position: absolute; left: 10px; top: 0; width: 1px; background: var(--rule); will-change: transform; }
@@ -332,6 +332,30 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .hp-art .pile { opacity: 0; }
 .hp-art .pl { stroke-width: .7px; }
 .hp-art .tape { stroke-width: 4px; stroke-opacity: .8; opacity: 0; }
+/* 流程動畫風格（.hp[data-style]）：classic 以外的風格才會用到下面這些 */
+.hp-key { font-style: normal; }
+.hp-art .hp-ring { stroke: var(--accent); stroke-width: 2.2px; fill: none; }
+.hp:not([data-style="classic"]) .hp-text > :not(.hp-dot) { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform 1s cubic-bezier(.2,.7,.2,1); }
+.hp:not([data-style="classic"]) .hp-pin.in .hp-text > :not(.hp-dot) { opacity: 1; transform: none; }
+.hp:not([data-style="classic"]) .hp-pin.in .hp-text > h3 { transition-delay: .09s; }
+.hp:not([data-style="classic"]) .hp-pin.in .hp-text > .en { transition-delay: .17s; }
+.hp:not([data-style="classic"]) .hp-pin.in .hp-text > p { transition-delay: .25s; }
+/* 鏡頭推近時，插圖放大的部分不要蓋到左邊的文字：在欄位之間裁掉，邊緣用紙色漸層收掉 */
+.hp-pin { --gap: clamp(32px, 4vw, 72px); }
+.process { overflow-x: clip; }
+.hp[data-style="camera"] .hp-art, .hp[data-style="mix"] .hp-art { position: relative; clip-path: inset(-26px -100vw -100vh calc(var(--gap) * -0.9)); }
+.hp[data-style="camera"] .hp-art::before, .hp[data-style="mix"] .hp-art::before,
+.hp[data-style="camera"] .hp-art::after, .hp[data-style="mix"] .hp-art::after { content: ""; position: absolute; z-index: 2; pointer-events: none; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.09  0 0 0 0 0.07  0 0 0 0.033 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), var(--paper); }
+.hp[data-style="camera"] .hp-art::before, .hp[data-style="mix"] .hp-art::before { top: -26px; bottom: -100vh; left: calc(var(--gap) * -0.9); width: calc(var(--gap) * 0.9 + 36px); -webkit-mask-image: linear-gradient(to right, #000 12%, transparent); mask-image: linear-gradient(to right, #000 12%, transparent); }
+.hp[data-style="camera"] .hp-art::after, .hp[data-style="mix"] .hp-art::after { top: -26px; height: 44px; left: 0; right: -100vw; -webkit-mask-image: linear-gradient(to bottom, #000 10%, transparent); mask-image: linear-gradient(to bottom, #000 10%, transparent); }
+/* 重點標示：關鍵詞畫紅色底線，印章、打勾變紅 */
+.hp[data-style="mark"] .hp-key, .hp[data-style="mix"] .hp-key { background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 100% / 0% 1.5px; padding-bottom: 3px; transition: background-size .9s cubic-bezier(.3,.7,.2,1), color .5s ease; }
+.hp[data-style="mark"] .hp-pin.mk .hp-key, .hp[data-style="mix"] .hp-pin.mk .hp-key { background-size: 100% 1.5px; color: var(--ink); }
+.hp[data-style="mark"] .hp-art [data-role="stamp"] .b, .hp[data-style="mix"] .hp-art [data-role="stamp"] .b { stroke: var(--accent); }
+.hp[data-style="mark"] .hp-art [data-role="stamp"] .tx, .hp[data-style="mix"] .hp-art [data-role="stamp"] .tx { fill: var(--accent); }
+.hp-art .ck { transition: stroke .5s ease; }
+.hp[data-style="mark"] .hp-pin.mk .hp-art .ck, .hp[data-style="mix"] .hp-pin.mk .hp-art .ck { stroke: var(--accent); }
+.hp[data-style="focus"] .hp-art { transform-origin: 50% 50%; }
 .about-body .lead { font-family: var(--font-display); font-size: clamp(28px, 2.4vw, 38px); line-height: 1.45; color: var(--ink); font-weight: 400; margin-bottom: 36px; }
 
 /* Quote tool */
@@ -416,6 +440,9 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
   .hp { --rail: 40px; padding-top: 0; }
   .hp-step { padding-top: clamp(24px, 4vh, 44px); padding-bottom: clamp(24px, 4vh, 44px); }
   .hp-pin { grid-template-columns: 1fr; gap: 20px; top: 104px; }
+  .hp[data-style="camera"] .hp-art, .hp[data-style="mix"] .hp-art { clip-path: inset(-12px -100vw -100vh -100vw); }
+  .hp[data-style="camera"] .hp-art::before, .hp[data-style="mix"] .hp-art::before { display: none; }
+  .hp[data-style="camera"] .hp-art::after, .hp[data-style="mix"] .hp-art::after { top: -12px; height: 36px; left: -100vw; }
   .hp-hold { height: 110vh; height: 110svh; }
   .hp-art { max-height: 46vh; }
   .hp-art svg { max-height: 46vh; }

@@ -23,11 +23,11 @@ const PRODUCTS = [
 ];
 
 const PROCESS = [
-  { num:"01", zh:"需求洽談", en:"Brief",      desc:"電話或來訪皆可。我們會深入了解專案規格、數量、預算與期程。" },
-  { num:"02", zh:"打樣校色", en:"Proofing",   desc:"提供實體樣書與校色印樣，色彩、紙張、裝幀逐一確認。" },
-  { num:"03", zh:"正式印製", en:"Production", desc:"資深印務監控每一道工序，確保色彩一致與裝幀精準度。" },
-  { num:"04", zh:"品檢包裝", en:"QC & Pack",  desc:"出貨前逐冊檢驗，客製包裝可選。" },
-  { num:"05", zh:"出貨配送", en:"Delivery",   desc:"全台配送、海外物流皆可協助。出貨前確認交期，全力如期完成。" }
+  { num:"01", zh:"需求洽談", en:"Brief",      desc:"電話或來訪皆可。我們會深入了解專案規格、數量、預算與期程。", key:"規格、數量、預算與期程" },
+  { num:"02", zh:"打樣校色", en:"Proofing",   desc:"提供實體樣書與校色印樣，色彩、紙張、裝幀逐一確認。", key:"逐一確認" },
+  { num:"03", zh:"正式印製", en:"Production", desc:"資深印務監控每一道工序，確保色彩一致與裝幀精準度。", key:"每一道工序" },
+  { num:"04", zh:"品檢包裝", en:"QC & Pack",  desc:"出貨前逐冊檢驗，客製包裝可選。", key:"逐冊檢驗" },
+  { num:"05", zh:"出貨配送", en:"Delivery",   desc:"全台配送、海外物流皆可協助。出貨前確認交期，全力如期完成。", key:"如期完成" }
 ];
 
 
@@ -58,6 +58,31 @@ function LoopVideo({ name }) {
 // 流程：直向排列，每一步捲進畫面時就把線稿畫出來（米白底、黑線）
 // .d 會依序被「畫」出來；data-role 的部件在畫完後跟著捲動動起來
 // 左邊的時間軸線會跟著往下長，底部的箭頭在停下來時提示「下面還有」
+// 動畫風格（window.HP_STYLE）：classic 原本的；camera 鏡頭推近拉遠；mark 紅色重點標示；focus 柔焦轉場；mix 鏡頭＋重點
+const HP_STYLES = {
+  classic: {},
+  camera:  { cam: true },
+  mark:    { mark: true, drift: true },
+  focus:   { focus: true },
+  mix:     { cam: true, mark: true },
+};
+// 鏡頭路徑：每一步一串關鍵影格 [進度, 看向 x, 看向 y, 倍率, 緩動]；座標是插圖 viewBox（640×400）
+const HP_CAM = [
+  [[0, 350, 225, 1.22], [0.46, 320, 200, 1, "out"], [0.5, 320, 200, 1], [0.6, 350, 262, 1.95], [0.66, 354, 260, 2.02, "lin"], [0.75, 545, 96, 1.7], [0.87, 548, 94, 1.76, "lin"], [0.97, 320, 200, 1], [1, 320, 200, 1]],
+  [[0, 300, 225, 1.22], [0.46, 320, 200, 1, "out"], [0.5, 320, 200, 1], [0.59, 228, 284, 2.05], [0.82, 282, 308, 2.05, "lin"], [0.9, 330, 196, 1], [1, 330, 196, 1]],
+  [[0, 280, 215, 1.22], [0.42, 320, 200, 1, "out"], [0.46, 320, 200, 1], [0.57, 432, 262, 1.9], [0.75, 436, 264, 1.96, "lin"], [0.9, 476, 274, 1.9], [0.99, 320, 200, 1], [1, 320, 200, 1]],
+  [[0, 300, 215, 1.22], [0.38, 320, 200, 1, "out"], [0.4, 320, 200, 1], [0.47, 215, 128, 1.7], [0.52, 222, 112, 1.7], [0.615, 440, 170, 1.6], [0.7, 455, 215, 1.7], [0.9, 455, 204, 1.8, "lin"], [0.99, 320, 200, 1], [1, 320, 200, 1]],
+  [[0, 300, 205, 1.22], [0.46, 320, 200, 1, "out"], [0.5, 320, 200, 1], [0.58, 208, 166, 1.75], [0.86, 276, 190, 1.6, "lin"], [0.97, 320, 200, 1], [1, 320, 200, 1]],
+];
+// 重點：紅色圈起來的位置（橢圓中心、半徑、傾斜角）和出現的時間點
+const HP_MARK = [
+  { x: 349, y: 265, rx: 66, ry: 30, rot: 27, t: 0.6 },
+  { t: 0.91 },
+  { x: 474, y: 272, rx: 50, ry: 42, rot: 10, t: 0.8 },
+  { x: 94, y: 208, rx: 46, ry: 19, rot: 26, t: 0.42 },
+  { x: 490, y: 141, rx: 52, ry: 19, rot: 23, t: 0.9 },
+];
+
 function ProcessScroller() {
   const wrap = React.useRef(null);
 
@@ -69,6 +94,21 @@ function ProcessScroller() {
     const seg = (v, a, b) => clamp((v - a) / (b - a));
     const ease = (t) => t * t * (3 - 2 * t);
     const lerp = (a, b, t) => a + (b - a) * t;
+    const eio = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // 慢進慢出
+    const eout = (t) => 1 - Math.pow(1 - t, 3);                                      // 快進慢停
+    let style = "classic", FX = HP_STYLES.classic;
+    const camAt = (track, t) => {
+      for (let j = 1; j < track.length; j++) {
+        const a = track[j - 1], b = track[j];
+        if (t <= b[0]) {
+          let u = clamp((t - a[0]) / (b[0] - a[0]));
+          u = b[4] === "lin" ? u : b[4] === "out" ? eout(u) : eio(u);
+          return [lerp(a[1], b[1], u), lerp(a[2], b[2], u), a[3] * Math.pow(b[3] / a[3], u)];
+        }
+      }
+      const z = track[track.length - 1];
+      return [z[1], z[2], z[3]];
+    };
 
     const panels = [...W.querySelectorAll(".hp-step")];
     const N = panels.length;
@@ -85,6 +125,31 @@ function ProcessScroller() {
       const box = panels[i].querySelector(".hp-art");
       box.innerHTML = svgText.replace(/<style>[\s\S]*?<\/style>/, "");
       const svg = box.querySelector("svg");
+      // 整張圖包進一個群組當「鏡頭」，推近拉遠只動這一層
+      const NS = "http://www.w3.org/2000/svg";
+      const cam = document.createElementNS(NS, "g");
+      cam.setAttribute("class", "hp-cam");
+      while (svg.firstChild) cam.appendChild(svg.firstChild);
+      svg.appendChild(cam);
+      // 重點用的紅圈：像麥克筆手畫的一圈，頭尾稍微交疊
+      let ring = null;
+      const M = HP_MARK[i];
+      if (M && M.rx) {
+        const c = Math.cos(M.rot * Math.PI / 180), sn = Math.sin(M.rot * Math.PI / 180);
+        let d = "";
+        for (let k = 0; k <= 56; k++) {
+          const u = k / 56, th = (-205 + u * 392) * Math.PI / 180, g = 1 + 0.07 * u;
+          const ex = Math.cos(th) * M.rx * g, ey = Math.sin(th) * M.ry * g;
+          d += `${k ? "L" : "M"}${(M.x + ex * c - ey * sn).toFixed(1)} ${(M.y + ex * sn + ey * c).toFixed(1)}`;
+        }
+        ring = document.createElementNS(NS, "path");
+        ring.setAttribute("class", "hp-ring");
+        ring.setAttribute("d", d);
+        ring.setAttribute("pathLength", "1");
+        ring.style.strokeDasharray = "1 1";
+        ring.style.visibility = "hidden";
+        cam.appendChild(ring);
+      }
       const q = (r) => svg.querySelector(`[data-role="${r}"]`);
       // 要放進箱子的書：排在箱子後壁之後、前壁之前
       if (q("book") && q("boxfront")) q("boxfront").parentNode.insertBefore(q("book"), q("boxfront"));
@@ -96,6 +161,7 @@ function ProcessScroller() {
       const pair = (v) => (v || "0,0").split(",").map(Number);
       const axes = q("axes");
       parts[i] = {
+        cam, camKey: "", ring, ringP: -1,
         lines, q, filled: new Set(filled), last: new Float32Array(lines.length).fill(-1), lastText: -1,
         texts: [...svg.querySelectorAll(".tx")].filter((t) => !t.closest('[data-role="stamp"]')),
         swatches: [...svg.querySelectorAll(".sw")],
@@ -119,11 +185,16 @@ function ProcessScroller() {
     function animate(i, dp) {
       const P = parts[i];
       if (!P) return;
+      const nu = style !== "classic";
+      const raw = dp;               // 整步的進度
+      if (nu) dp = Math.min(1, dp / 0.9); // 新風格：原本的動作在前 90% 演完，最後留一段給鏡頭拉遠收尾
       const n = P.lines.length;
       const local = dp / 0.72;
       const last = P.last;
       for (let k = 0; k < n; k++) {
-        const a = Math.round(clamp((local - (k / n) * 0.7) / 0.3) * 1000) / 1000;
+        let a = clamp((local - (k / n) * 0.7) / 0.3);
+        if (nu) a = eio(a); // 每一筆起筆、收筆都放慢
+        a = Math.round(a * 1000) / 1000;
         if (a === last[k]) continue; // 沒變的線不碰，省下手機重畫的成本
         const el = P.lines[k];
         if (last[k] < 0 || (a > 0) !== (last[k] > 0)) el.style.visibility = a > 0 ? "" : "hidden"; // 還沒開始畫的線藏起來，不然圓角線頭會先露出一個黑點
@@ -142,7 +213,16 @@ function ProcessScroller() {
         const steps = 6, st = m * steps, k = Math.min(steps - 1, Math.floor(st));
         const d = ((m >= 1 ? steps : k + ease(seg(st - k, 0, 0.6)))) / steps * 84;
         P.q("loupe").setAttribute("transform", `translate(${P.dir[0] * d} ${P.dir[1] * d})`);
-        P.q("stamp").setAttribute("opacity", seg(dp, 0.92, 0.99));
+        const stamp = P.q("stamp");
+        if (nu) {
+          // 印章：鏡頭拉遠之後才「蓋」下來，由大縮到定位
+          const sp = seg(raw, 0.91, 0.98), sc = lerp(1.55, 1, eout(sp));
+          stamp.setAttribute("opacity", seg(sp, 0, 0.3));
+          stamp.setAttribute("transform", `translate(${552 * (1 - sc)} ${60 * (1 - sc)}) scale(${sc})`);
+        } else {
+          stamp.setAttribute("opacity", seg(dp, 0.92, 0.99));
+          stamp.removeAttribute("transform");
+        }
       } else if (i === 2) {
         const sp = P.q("spin");
         sp.setAttribute("transform", `rotate(${-dp * 720} ${sp.dataset.cx} ${sp.dataset.cy})`);
@@ -193,6 +273,24 @@ function ProcessScroller() {
         const deg = (go / 9) * 180 / Math.PI; // 輪子半徑 9：走多遠就轉多少
         P.wheels.forEach((w) => w.setAttribute("transform", `rotate(${deg} ${w.dataset.cx} ${w.dataset.cy})`));
       }
+      // 鏡頭
+      let ck = "";
+      if (FX.cam) {
+        const [x, y, s] = camAt(HP_CAM[i], raw);
+        ck = `translate(${(320 - x * s).toFixed(2)} ${(200 - y * s).toFixed(2)}) scale(${s.toFixed(4)})`;
+      } else if (FX.drift || FX.focus) {
+        // 不跟拍：畫的時候微微拉遠定位，之後極慢地往前推
+        const s = FX.focus ? 1 + 0.04 * eio(raw) : 1.05 - 0.05 * eout(seg(raw, 0, 0.5)) + 0.035 * eio(seg(raw, 0.5, 1));
+        ck = `translate(${(320 * (1 - s)).toFixed(2)} ${(200 * (1 - s)).toFixed(2)}) scale(${s.toFixed(4)})`;
+      }
+      if (ck !== P.camKey) { P.camKey = ck; if (ck) P.cam.setAttribute("transform", ck); else P.cam.removeAttribute("transform"); }
+      // 重點：紅圈一筆畫出來；文字裡的關鍵詞同時畫上底線
+      const M = HP_MARK[i], on = !!FX.mark && raw >= M.t;
+      if (P.ring) {
+        const rp = FX.mark ? Math.round(eio(seg(raw, M.t, M.t + 0.08)) * 500) / 500 : 0;
+        if (rp !== P.ringP) { P.ringP = rp; P.ring.style.visibility = rp > 0 ? "" : "hidden"; P.ring.style.strokeDashoffset = 1 - rp; }
+      }
+      if (on !== P.mkOn) { P.mkOn = on; pins[i].classList.toggle("mk", on); }
     }
 
     // 每一步捲到畫面中間偏下會停住（sticky），停住的這段捲動距離拿來慢慢畫，畫完才往上離開
@@ -269,7 +367,7 @@ function ProcessScroller() {
 
     // 只在需要的時候跑動畫迴圈：捲動時啟動，追上目標就停，不會一直耗電
     let raf = 0, running = false;
-    const K = reduce ? 1 : 0.24;
+    let K = reduce ? 1 : 0.24;
     function frame() {
       const sy = scrollY;
       let moving = false;
@@ -278,15 +376,55 @@ function ProcessScroller() {
         shown[i] += (t - shown[i]) * K;
         if (Math.abs(t - shown[i]) < 0.0006) shown[i] = t; else moving = true;
         render(i);
+        if (style !== "classic") { if (fx(i, sy)) moving = true; }
       }
       updateRail(sy);
       return moving;
     }
+    // 新風格共用：文字在這一步捲進畫面時依序浮上來；focus 風格另外讓插圖對焦進場、離場時縮小淡出
+    const seen = panels.map(() => false), outS = panels.map(() => 0), artKey = panels.map(() => "");
+    function fx(i, sy) {
+      const g = G.steps[i], T = tOf(i, sy);
+      const dy = dotYOf(i, sy) + (G.wTop - sy);
+      const vis = reduce || (seen[i] ? dy < G.vh * 0.96 : dy < G.vh * 0.84);
+      if (vis !== seen[i]) { seen[i] = vis; pins[i].classList.toggle("in", vis); }
+      let key = "", moving = false;
+      if (FX.focus && !reduce) {
+        const lo = T + g.h - g.foot - g.pinH; // 停住結束後，這一步被往上帶走的位置
+        const out = clamp((g.pinTop - lo) / (G.vh * 0.42));
+        outS[i] += (out - outS[i]) * K;
+        if (Math.abs(out - outS[i]) < 0.002) outS[i] = out; else moving = true;
+        const p = eout(seg(shown[i], 0, 0.2)), o = eio(outS[i]);
+        const sc = lerp(1.12, 1, p) * lerp(1, 0.93, o), op = p * (1 - o);
+        const blur = wide ? (1 - p) * 10 + o * 6 : 0;
+        key = `${sc.toFixed(4)}|${op.toFixed(3)}|${blur.toFixed(1)}`;
+        if (key !== artKey[i]) {
+          arts[i].style.transform = `scale(${sc.toFixed(4)})`;
+          arts[i].style.opacity = op.toFixed(3);
+          arts[i].style.filter = blur > 0.05 ? `blur(${blur.toFixed(1)}px)` : "";
+        }
+      } else if (artKey[i]) {
+        arts[i].style.transform = ""; arts[i].style.opacity = ""; arts[i].style.filter = "";
+      }
+      artKey[i] = key;
+      return moving;
+    }
+    let wide = innerWidth > 980;
+    // 換風格（預覽頁用；正式頁面由 window.HP_STYLE 決定）
+    function setStyle(name) {
+      style = HP_STYLES[name] && !reduce ? name : "classic";
+      FX = HP_STYLES[style];
+      W.dataset.style = style;
+      K = reduce ? 1 : style === "classic" ? 0.24 : 0.15; // 新風格跟捲動跟得再柔一點
+      drawn.fill(-1);
+      if (G) { for (let i = 0; i < N; i++) { render(i); fx(i, scrollY); } kick(); }
+    }
     const tick = () => { if (frame()) raf = requestAnimationFrame(tick); else running = false; };
     const kick = () => { if (!running) { running = true; raf = requestAnimationFrame(tick); } };
     const onScroll = () => { kick(); setCue(false); armCue(1300); };
-    const relayout = () => { measure(); railKey = ""; kick(); };
+    const relayout = () => { wide = innerWidth > 980; measure(); railKey = ""; kick(); };
     measure();
+    setStyle(window.HP_STYLE);
     for (let i = 0; i < N; i++) shown[i] = targetOf(i, scrollY);
     frame();
     addEventListener("scroll", onScroll, { passive: true });
@@ -298,6 +436,7 @@ function ProcessScroller() {
     // 測試用：__hpDraw([0..1, ...]) 鎖定每一步的進度
     window.__hpDraw = (arr) => { window.__hpLock = arr; drawn.fill(-1); for (let i = 0; i < N; i++) render(i); };
     window.__hpFrame = frame;
+    window.__hpStyle = setStyle;
     return () => {
       cancelAnimationFrame(raf); clearTimeout(idle); ro.disconnect();
       removeEventListener("scroll", onScroll); removeEventListener("resize", relayout);
@@ -317,7 +456,7 @@ function ProcessScroller() {
                 <div className="num">{s.num}</div>
                 <h3>{s.zh}</h3>
                 <div className="en">{s.en}</div>
-                <p>{s.desc}</p>
+                <p>{s.desc.split(s.key)[0]}<em className="hp-key">{s.key}</em>{s.desc.split(s.key)[1]}</p>
               </div>
               <div className="hp-art" data-src={`media/art/proc-${i + 1}.svg`}></div>
             </div>
