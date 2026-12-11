@@ -338,11 +338,8 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 /* Quote tool */
 /* 線上估價：和聯絡我們同一套語言（米色底、紅色點綴、宋體、一列一個標題、細線分隔）。
    左邊每一列都是按鈕，右邊是一張會跟著更新的估價單。 */
-.quote-tool { background: var(--paper); color: var(--ink); border-top: 1px solid var(--rule); padding: clamp(64px,8vw,110px) 0; position: relative; z-index: 2; --serif-zh: "Noto Serif TC", "Songti TC", "PMingLiU", serif; --line: rgba(28,26,23,0.24); }
+.quote-tool { background: var(--paper); color: var(--ink); border-top: 1px solid var(--rule); padding: clamp(64px,8vw,110px) 0; position: relative; z-index: 2; --line: rgba(28,26,23,0.24); }
 .qt-title { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: clamp(44px, 5vw, 76px); }
-.qt-title .en { font-family: var(--font-display); font-style: italic; font-size: clamp(20px, 1.7vw, 26px); line-height: 1; color: var(--accent); display: inline-flex; align-items: center; gap: 16px; }
-.qt-title .en::after { content: ""; width: 56px; height: 1px; background: var(--accent); }
-.qt-title h2 { font-family: var(--serif-zh); font-weight: 600; font-size: clamp(44px, 5vw, 76px); line-height: 1.15; letter-spacing: 0.14em; color: var(--ink); }
 .qt-title p { font-family: var(--serif-zh); font-size: 16px; letter-spacing: 0.08em; color: var(--ink-soft); margin-top: 6px; }
 .qt-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr); gap: clamp(40px, 7vw, 130px); align-items: start; font-family: var(--serif-zh); }
 .qt-grid h3 { font-family: var(--serif-zh); font-size: 15px; font-weight: 600; letter-spacing: 0.32em; color: var(--accent); padding-bottom: 16px; border-bottom: 1px solid var(--accent); display: flex; align-items: center; gap: 12px; }

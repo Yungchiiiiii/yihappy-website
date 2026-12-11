@@ -452,8 +452,7 @@ function QuoteTool({ onInquire }) {
     <section className="quote-tool" id="quote">
       <div className="container">
         <div className="qt-title reveal">
-          <span className="en">Estimate</span>
-          <h2>線上估價</h2>
+          <SecTitle en="Estimate" zh="線上估價" />
           <p>點幾下選好規格，價格馬上算給你看。</p>
         </div>
 
