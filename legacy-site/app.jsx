@@ -332,16 +332,411 @@ function ProcessScroller() {
   );
 }
 
+// 全站共用的區塊標題：紅色英文小字加一條線，下面是宋體中文大標
+function SecTitle({ en, zh }) {
+  return (
+    <div className="sec-title">
+      <span className="en">{en}</span>
+      <h2>{zh}</h2>
+    </div>
+  );
+}
+
+// ───────── 線上估價 ─────────
+// 價目表在 pricing.js（window.YH_PRICING）；這裡只負責計算和畫面
+const PRICING = window.YH_PRICING;
+const money = (n) => Math.round(n).toLocaleString("en-US");
+const range = (lo, hi) => (Math.round(lo) === Math.round(hi) ? money(lo) : `${money(lo)} – ${money(hi)}`);
+const tierOf = (tiers, qty) => tiers.reduce((t, x) => (qty >= x.from ? x : t), tiers[0]);
+const snap = (v, { min, max, step }) => {
+  const n = Math.round((Number(v) - min) / step) * step + min;
+  return Math.min(max, Math.max(min, Number.isFinite(n) ? n : min));
+};
+
+function estimate({ color, pages, qty, paper, binding, finishes }) {
+  const inside = tierOf(PRICING.inside[color].tiers, qty);
+  const book = tierOf(PRICING.perBook.tiers, qty);
+  const p = PRICING.papers.find((x) => x.id === paper);
+  const perBookItems = [PRICING.bindings.find((x) => x.id === binding), ...PRICING.finishes.filter((x) => finishes.includes(x.id))];
+  const paperAdd = p.add || 0;
+  const extra = perBookItems.reduce((s, x) => s + (x.add || 0), 0);
+  const insideLine = { lo: pages * (inside.lo + paperAdd) * qty, hi: pages * (inside.hi + paperAdd) * qty };
+  const bookLine = { lo: (book.lo + extra) * qty, hi: (book.hi + extra) * qty };
+  return {
+    inside: insideLine, book: bookLine, bookRate: book,
+    total: { lo: insideLine.lo + bookLine.lo, hi: insideLine.hi + bookLine.hi },
+    // 線上還沒有價格的項目：列出來，正式報價時確認
+    pending: [p, ...perBookItems].filter((x) => x.add === null).map((x) => x.label),
+  };
+}
+
+// 數字欄位：可以直接打字、按 − ＋、或拉滑桿
+function NumberField({ id, label, unit, value, onChange, limits, presets }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = (v) => { const n = snap(v, limits); onChange(n); setText(String(n)); };
+  return (
+    <div className="qt-num">
+      <div className="qt-num-head">
+        <label htmlFor={id}>{label}</label>
+        <span className="hint">{money(limits.min)}–{money(limits.max)} {unit}</span>
+      </div>
+      <div className="qt-num-row">
+        <button type="button" className="step" aria-label={`減少${label}`} onClick={() => commit(value - limits.step)}>−</button>
+        <div className="box">
+          <input
+            id={id} type="text" inputMode="numeric" value={text}
+            onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ""))}
+            onBlur={() => commit(text)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(text); } }}
+          />
+          <span className="unit">{unit}</span>
+        </div>
+        <button type="button" className="step" aria-label={`增加${label}`} onClick={() => commit(value + limits.step)}>＋</button>
+      </div>
+      <input
+        className="qt-range" type="range" aria-label={`${label}滑桿`}
+        min={limits.min} max={limits.max} step={limits.step} value={value}
+        onChange={(e) => onChange(+e.target.value)}
+      />
+      {presets && (
+        <div className="qt-presets">
+          {presets.map((n) => (
+            <button type="button" key={n} className={value === n ? "on" : ""} onClick={() => onChange(n)}>{money(n)}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Chips({ label, options, value, onChange, multi }) {
+  const on = (id) => (multi ? value.includes(id) : value === id);
+  const pick = (id) => onChange(multi ? (on(id) ? value.filter((x) => x !== id) : [...value, id]) : id);
+  return (
+    <div className="qt-field" role="group" aria-label={label}>
+      <div className="qt-label">{label}</div>
+      <div className="qt-chips">
+        {options.map((o) => (
+          <button type="button" key={o.id} className={"chip " + (on(o.id) ? "on" : "")} aria-pressed={on(o.id)} onClick={() => pick(o.id)}>
+            {o.dot && <span className={"color-dot " + o.dot}></span>}
+            <span>{o.label}</span>
+            {o.note && <small>{o.note}</small>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function QuoteTool({ onInquire }) {
+  const [color, setColor] = useState("bw");
+  const [size, setSize] = useState("a4");
+  const [paper, setPaper] = useState("any");
+  const [binding, setBinding] = useState("perfect");
+  const [finishes, setFinishes] = useState([]);
+  const [pages, setPages] = useState(128);
+  const [qty, setQty] = useState(100);
+
+  const est = estimate({ color, pages, qty, paper, binding, finishes });
+  const label = (list, id) => list.find((x) => x.id === id).label;
+  const colorLabel = PRICING.inside[color].label;
+  const tiers = PRICING.inside[color].tiers;
+  const current = tierOf(tiers, qty);
+
+  const spec = [
+    "【線上估價規格】",
+    `尺寸：${label(PRICING.sizes, size)}`,
+    `內頁：${colorLabel}，${money(pages)} 頁，紙張 ${label(PRICING.papers, paper)}`,
+    `裝訂：${label(PRICING.bindings, binding)}`,
+    `封面加工：${finishes.length ? finishes.map((f) => label(PRICING.finishes, f)).join("、") : "無"}`,
+    `數量：${money(qty)} 本`,
+    `線上估價：NT$ ${range(est.total.lo, est.total.hi)}（每本約 ${range(est.total.lo / qty, est.total.hi / qty)} 元）`,
+  ].join("\n");
+
+  return (
+    <section className="quote-tool" id="quote">
+      <div className="container reveal">
+        <div className="qt-head">
+          <div>
+            <span className="eyebrow">Instant estimate</span>
+            <h2>Quick price <span className="serif">preview</span><span className="han">線上估價</span></h2>
+          </div>
+          <p className="lede">選好規格，馬上看到印刷費用的大概範圍。滿意的話，可以直接帶著這份規格向我們詢價，不用再填一次。</p>
+        </div>
+
+        <div className="qt-grid">
+          <div className="qt-form">
+            <div className="qt-group" role="group" aria-label="內頁">
+              <h3><span className="n">1</span>內頁</h3>
+              <div className="qt-fields">
+              <Chips label="印刷顏色" value={color} onChange={setColor}
+                options={[{ id: "bw", label: "黑白", dot: "bw" }, { id: "color", label: "彩色", dot: "color" }]} />
+              <Chips label="成品尺寸" value={size} onChange={setSize} options={PRICING.sizes} />
+              <Chips label="內頁紙張" value={paper} onChange={setPaper} options={PRICING.papers} />
+              <NumberField id="qt-pages" label="頁數" unit="頁" value={pages} onChange={setPages} limits={PRICING.limits.pages} />
+            </div></div>
+
+            <div className="qt-group" role="group" aria-label="裝訂與封面">
+              <h3><span className="n">2</span>裝訂與封面</h3>
+              <div className="qt-fields">
+              <Chips label="裝訂方式" value={binding} onChange={setBinding} options={PRICING.bindings} />
+              <Chips label="封面加工（可複選，不需要可以不選）" multi value={finishes} onChange={setFinishes} options={PRICING.finishes} />
+            </div></div>
+
+            <div className="qt-group" role="group" aria-label="數量">
+              <h3><span className="n">3</span>數量</h3>
+              <div className="qt-fields">
+              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[50, 100, 300, 500, 1000]} />
+              {tiers.length > 1 && (
+                <div className="qt-tiers" aria-label="數量級距">
+                  {tiers.map((t, i) => (
+                    <button type="button" key={t.from} className={t === current ? "on" : ""} onClick={() => setQty(snap(t.from, PRICING.limits.qty))}>
+                      <span>{money(t.from)}{tiers[i + 1] ? `–${money(tiers[i + 1].from - 1)}` : " 以上"} 本</span>
+                      <b>每面 {t.lo === t.hi ? t.lo : `${t.lo}–${t.hi}`} 元</b>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div></div>
+          </div>
+
+          <aside className="qt-slip" aria-live="polite">
+            <span className="crop tl"></span><span className="crop tr"></span>
+            <span className="crop bl"></span><span className="crop br"></span>
+            <div className="slip-head">
+              <span>估價單</span>
+              <span>線上速算</span>
+            </div>
+            <dl className="slip-lines">
+              <div>
+                <dt>內頁印刷<small>{colorLabel} · {money(pages)} 頁 × {money(qty)} 本</small></dt>
+                <dd>{range(est.inside.lo, est.inside.hi)}</dd>
+              </div>
+              <div>
+                <dt>成書費<small>每本 {range(est.bookRate.lo, est.bookRate.hi)} 元 × {money(qty)} 本</small></dt>
+                <dd>{range(est.book.lo, est.book.hi)}</dd>
+              </div>
+              {est.pending.length > 0 && (
+                <div className="pending">
+                  <dt>{est.pending.join("、")}<small>依規格另計，正式報價時確認</small></dt>
+                  <dd>—</dd>
+                </div>
+              )}
+            </dl>
+            <div className="slip-total">
+              <div className="lbl">預估金額（未稅）</div>
+              <div className="price"><span className="currency">NT$</span>{range(est.total.lo, est.total.hi)}</div>
+              <div className="each">每本約 <b>{range(est.total.lo / qty, est.total.hi / qty)}</b> 元</div>
+            </div>
+            <button type="button" className="btn btn-primary slip-cta" onClick={() => onInquire(spec)}>
+              用這份規格詢價 <span className="arr">→</span>
+            </button>
+            <p className="slip-note">
+              線上估價僅供參考，實際金額依檔案、紙張與加工而定。收到需求後，我們會在 1 個工作日內提供正式報價單。
+              也可以直接來電 <a href="tel:0222265720">02-2226-5720</a>。
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ───────── 聯絡我們 ─────────
+const MAIL = "yihappy.dp@gmail.com";
+const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("新北市中和區中山路二段530號");
+
+// 現在是不是營業時間（台北時間，週一至週五 09:00–22:00）
+function openNow() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", weekday: "short", hour: "numeric", hour12: false }).formatToParts(new Date());
+  const get = (t) => parts.find((p) => p.type === t).value;
+  const h = +get("hour") % 24;
+  return !["Sat", "Sun"].includes(get("weekday")) && h >= 9 && h < 22;
+}
+
+// 詢問表單直接寄到公司信箱（FormSubmit）；信箱第一次收到表單時要先點啟用信
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/" + MAIL;
+// 點 Email 直接開 Gmail 的寫信畫面
+const GMAIL_URL = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(MAIL);
+const WANTS = ["教科書印刷", "數位短版印刷", "精裝平裝書籍", "企業形象印刷品", "客製化印刷服務", "還不確定"];
+
+function Contact({ spec, onClearSpec, services }) {
+  const [status, setStatus] = useState("idle"); // idle → sending → ok／fail
+  const [sent, setSent] = useState(null);       // 寄送失敗時保留內容，讓客戶可以改用 Email 寄
+  const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(null);
+  const [want, setWant] = useState(null);
+  useEffect(() => { try { setOpen(openNow()); } catch (e) {} }, []);
+  const picked = want || services[0] || WANTS[0];
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (status === "sending") return;
+    const data = new FormData(e.target);
+    const v = (k) => (data.get(k) || "").trim();
+    if (v("_honey")) return; // 給機器人填的隱藏欄位
+    const fields = {
+      姓名: v("name"), "公司／單位": v("company"), 電話: v("phone"), Email: v("email"),
+      想印什麼: picked, ...(spec ? { 估價規格: spec.split("\n").slice(1).join("\n") } : {}), 需求說明: v("message"),
+    };
+    const subject = `【網站詢價】${picked}／${v("company") || v("name")}`;
+    setSent({ subject, body: Object.entries(fields).map(([k, x]) => `${k}：${x}`).join("\n") });
+    setCopied(false);
+    setStatus("sending");
+    try {
+      const r = await fetch(FORM_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ _subject: subject, _template: "table", _captcha: "false", ...(v("email") ? { _replyto: v("email") } : {}), ...fields }),
+      });
+      const j = await r.json();
+      if (!r.ok || String(j.success) !== "true") throw new Error("send failed");
+      setStatus("ok");
+    } catch (err) {
+      setStatus("fail");
+    }
+  };
+
+  const copy = () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(sent.body).then(() => setCopied(true)).catch(() => {});
+  };
+
+  return (
+    <section id="contact" className="contact">
+      <div className="container">
+        <div className="section-head section-head--solo reveal">
+          <SecTitle en="Let's talk" zh="聯絡我們" />
+        </div>
+
+        <div className="talk reveal">
+          <div className="rows">
+            <h3>聯絡資訊</h3>
+            <a className="row" href="tel:0222265720">
+              <span className="k">電話</span>
+              <span className="v num">02-2226-5720</span>
+            </a>
+            <a className="row" href={GMAIL_URL} target="_blank" rel="noopener">
+              <span className="k">Email</span>
+              <span className="v">{MAIL}</span>
+            </a>
+            <a className="row" href={MAP_URL} target="_blank" rel="noopener">
+              <span className="k">地址</span>
+              <span className="v">新北市中和區中山路二段 530 號 4 樓之一 <i className="ext">↗</i></span>
+            </a>
+            <div className="row">
+              <span className="k">營業時間</span>
+              <span className="v hours">
+                <span>週一至週五 09:00–22:00</span>
+                {open !== null && <small><i className={"status " + (open ? "on" : "")}></i>{open ? "現在營業中" : "目前休息中"}</small>}
+              </span>
+            </div>
+            <div className="map-frame">
+              <iframe
+                loading="lazy"
+                title="倚樂企業位置地圖"
+                src="https://www.google.com/maps?q=新北市中和區中山路二段530號&output=embed"
+              ></iframe>
+            </div>
+            <p className="motto">急件加印、長期合作，或只是想問問怎麼印比較好，<br />都歡迎來電或留下需求。</p>
+          </div>
+
+          {status === "idle" || status === "sending" ? (
+            <form className="rows" onSubmit={submit}>
+              <h3>線上詢問</h3>
+              <label className="row">
+                <span className="k">姓名<em>必填</em></span>
+                <input type="text" name="name" autoComplete="name" required />
+              </label>
+              <label className="row">
+                <span className="k">公司／單位</span>
+                <input type="text" name="company" autoComplete="organization" />
+              </label>
+              <label className="row">
+                <span className="k">電話<em>必填</em></span>
+                <input type="tel" name="phone" autoComplete="tel" inputMode="tel" required />
+              </label>
+              <label className="row">
+                <span className="k">Email</span>
+                <input type="email" name="email" autoComplete="email" />
+              </label>
+              <div className="row" role="radiogroup" aria-label="想印什麼">
+                <span className="k">想印什麼</span>
+                <span className="wants">
+                  {WANTS.map((w) => (
+                    <button type="button" key={w} role="radio" aria-checked={picked === w} className={picked === w ? "on" : ""} onClick={() => setWant(w)}>{w}</button>
+                  ))}
+                </span>
+              </div>
+              {spec && (
+                <div className="row">
+                  <span className="k">估價規格<button type="button" className="drop" onClick={onClearSpec}>移除</button></span>
+                  <pre>{spec.split("\n").slice(1).join("\n")}</pre>
+                </div>
+              )}
+              <label className="row top">
+                <span className="k">需求說明{!spec && <em>必填</em>}</span>
+                <textarea
+                  name="message" required={!spec} rows="3"
+                  placeholder={spec ? "還有要補充的嗎？例如希望的交期、送貨地點" : "例如：A4 黑白 200 頁、膠裝、300 本，月底前交貨"}
+                ></textarea>
+              </label>
+              <input className="honey" type="text" name="_honey" tabIndex="-1" autoComplete="off" aria-hidden="true" />
+              <div className="send">
+                <span className="note">1 個工作日內回覆，報價不收費。</span>
+                <button type="submit" className="btn btn-primary" disabled={status === "sending"}>
+                  {status === "sending" ? "送出中…" : <span>送出詢問 <span className="arr">→</span></span>}
+                </button>
+              </div>
+            </form>
+          ) : status === "ok" ? (
+            <div className="rows done" role="status">
+              <h3>線上詢問</h3>
+              <div className="done-box">
+                <span className="seal" aria-hidden="true"><i>倚樂</i><b>已收件</b><i>RECEIVED</i></span>
+                <div className="done-text">
+                  <p className="big">已成功送出，謝謝您。</p>
+                  <p>
+                    我們收到您的詢問了，會在 1 個工作日內以電話或 Email 回覆。<br />
+                    急件歡迎直接來電 <a href="tel:0222265720">02-2226-5720</a>。
+                  </p>
+                </div>
+                <button type="button" className="btn btn-ghost" onClick={() => { setStatus("idle"); setSent(null); if (spec) onClearSpec(); }}>再填一份</button>
+              </div>
+            </div>
+          ) : (
+            <div className="rows" role="alert">
+              <h3>沒有送出成功</h3>
+              <div className="row top">
+                <span className="k">怎麼辦</span>
+                <span className="v small">
+                  可能是網路不穩，請再試一次。也可以把下面的內容直接寄到{" "}
+                  <a href={`mailto:${MAIL}?subject=${encodeURIComponent(sent.subject)}&body=${encodeURIComponent(sent.body)}`}>{MAIL}</a>，
+                  或來電 <a href="tel:0222265720">02-2226-5720</a>。
+                </span>
+              </div>
+              <div className="row top">
+                <span className="k">您填的內容</span>
+                <pre>{sent.body}</pre>
+              </div>
+              <div className="send">
+                <button type="button" className="btn btn-ghost" onClick={copy}>{copied ? "已複製 ✓" : "複製內容"}</button>
+                <button type="button" className="btn btn-primary" onClick={() => setStatus("idle")}>返回再試一次</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function App() {
   const [scrolled,    setScrolled]   = useState(false);
   const [quoteList,   setQuoteList]  = useState([]);
   const [modal,       setModal]      = useState(null);
   const [trayHidden,  setTrayHidden] = useState(true);
-  const [svc,         setSvc]        = useState("textbook");
-  const [colorMode,   setColorMode]  = useState("color");
-  const [pages,       setPages]      = useState(128);
-  const [qty,         setQty]        = useState(10);
-  const [formStatus,  setFormStatus] = useState("idle");
+  const [quoteSpec,   setQuoteSpec]  = useState(null); // 估價完帶去聯絡表單的規格
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
@@ -378,33 +773,6 @@ function App() {
     });
   };
 
-  const pageRateRange = colorMode === "bw" ? [0.25, 0.35] : [1, 1.8];
-  const [lo, hi] = pageRateRange.map((rate) => Math.round((pages * rate + 25) * qty));
-  const fmt = (n) => n.toLocaleString("en-US");
-
-  const handleContactSubmit = (e) => {
-    e.preventDefault();
-    const data = new FormData(e.target);
-    const body = [
-      "您好，我想詢問印刷服務：",
-      "",
-      `姓名：${data.get("name") || ""}`,
-      `公司：${data.get("company") || ""}`,
-      `電話：${data.get("phone") || ""}`,
-      `Email：${data.get("email") || ""}`,
-      `需求服務：${data.get("service") || ""}`,
-      "",
-      "需求描述：",
-      data.get("message") || ""
-    ].join("\n");
-
-    const subject = "【倚樂企業】網站詢問 from yihappy.com.tw";
-    window.location.href = `mailto:yihappy.dp@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setFormStatus("sent");
-    setTimeout(() => setFormStatus("idle"), 6000);
-  };
-
-
   return (
     <div>
       {/* NAV */}
@@ -420,7 +788,7 @@ function App() {
           <a href="process.html" className={PAGE === "process" ? "active" : ""}><span className="num">03</span>流程</a>
           <a href={`${HOME}#contact`}><span className="num">04</span>聯絡</a>
         </div>
-        <a href={`${HOME}#contact`} className="btn btn-primary btn-sm">立即報價 <span className="arr">→</span></a>
+        <a href={`${HOME}#quote`} className="btn btn-primary btn-sm">線上估價 <span className="arr">→</span></a>
       </nav>
 
       {PAGE === "home" && (<>
@@ -469,7 +837,7 @@ function App() {
       <section id="products" className="products">
         <div className="container">
           <div className="svc-head reveal">
-            <h2>Our <span className="serif">services</span></h2>
+            <SecTitle en="Our services" zh="印刷服務" />
             <p>五大服務皆由廠內職人全程把關。點卡片看細節，或直接加入報價清單。</p>
           </div>
         </div>
@@ -514,141 +882,9 @@ function App() {
         </div>
       </section>
 
-      {/* QUOTE TOOL */}
-      <section className="quote-tool">
-        <div className="container reveal">
-          <span className="eyebrow" style={{ color: "rgba(244,239,230,0.6)" }}>Instant estimate · 即時估價</span>
-          <h2 style={{ marginTop: 28 }}>
-            Quick price <span className="serif">preview</span>
-            <span className="han">線上預估，三十秒</span>
-          </h2>
-          <div className="qt-grid">
-            <div className="qt-controls">
-              <div className="field">
-                <label>選擇服務 · Service Type</label>
-                <div className="opts">
-                  {PRODUCTS.map(p => (
-                    <button key={p.id} className={"opt " + (svc === p.id ? "active" : "")} onClick={() => setSvc(p.id)}>
-                      {p.zh}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="field">
-                <label>顏色 · Color</label>
-                <div className="opts">
-                  <button className={"opt " + (colorMode === "color" ? "active" : "")} onClick={() => setColorMode("color")}>
-                    <span className="color-dot color"></span>
-                    彩色
-                  </button>
-                  <button className={"opt " + (colorMode === "bw" ? "active" : "")} onClick={() => setColorMode("bw")}>
-                    <span className="color-dot bw"></span>
-                    黑白
-                  </button>
-                </div>
-              </div>
-              <div className="field">
-                <label>頁數 · Pages</label>
-                <div className="qty">
-                  <input type="range" min="16" max="1312" step="2" value={pages} onChange={e => setPages(+e.target.value)} />
-                  <span className="v">{fmt(pages)}頁</span>
-                </div>
-              </div>
-              <div className="field">
-                <label>數量 · Quantity (本 / Copies)</label>
-                <div className="qty">
-                  <input type="range" min="10" max="2000" step="2" value={qty} onChange={e => setQty(+e.target.value)} />
-                  <span className="v">{fmt(qty)}</span>
-                </div>
-              </div>
-            </div>
-            <div className="qt-result">
-              <div className="lbl">預估價格區間 · Estimated Range</div>
-              <div className="price">
-                <span className="currency">NT$</span>{fmt(lo)}<span className="dash">—</span>{fmt(hi)}
-              </div>
-              <p className="price-note">
-                此為線上速算僅供參考。彩色每面 NT$1–1.8，黑白每面 NT$0.25–0.35，每本加計 25 元成書費。
-                完成詳細需求後，我們將於 1 個工作日內提供正式報價單。
-              </p>
-              <a href="#contact" className="btn btn-primary">取得正式報價 <span className="arr">→</span></a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <QuoteTool onInquire={(spec) => { setQuoteSpec(spec); document.querySelector("#contact").scrollIntoView({ behavior: "smooth" }); }} />
 
-      {/* CONTACT */}
-      <section id="contact" className="contact">
-        <div className="container">
-          <div className="section-head reveal">
-            <h2>Let's <span className="serif">talk</span><span className="han">聯絡我們</span></h2>
-            <p className="lede">
-              無論是緊急加印、長期合作或單純的工藝諮詢，
-              都歡迎來電或填寫表單，我們將於 1 個工作日內回覆。
-            </p>
-          </div>
-          <div className="contact-grid reveal">
-            <div>
-              <div className="contact-info">
-                <div className="row"><span className="k">Address</span><span className="v">新北市中和區中山路二段 530 號 4 樓之一</span></div>
-                <div className="row"><span className="k">Phone</span><span className="v"><a href="tel:0222265720">02 · 2226 · 5720</a></span></div>
-                <div className="row"><span className="k">Hours</span><span className="v">週一至週五 · 09:00 – 22:00</span></div>
-                <div className="row"><span className="k">Email</span><span className="v"><a href="mailto:yihappy.dp@gmail.com">yihappy.dp@gmail.com</a></span></div>
-              </div>
-              <div className="map-frame">
-                <iframe
-                  loading="lazy"
-                  title="倚樂企業位置地圖"
-                  src="https://www.google.com/maps?q=新北市中和區中山路二段530號&output=embed"
-                ></iframe>
-              </div>
-            </div>
-
-            <form className="form" onSubmit={handleContactSubmit}>
-              <div className="field">
-                <label>姓名 · Name</label>
-                <input type="text" name="name" required />
-              </div>
-              <div className="field">
-                <label>公司 · Company</label>
-                <input type="text" name="company" placeholder="" />
-              </div>
-              <div className="field">
-                <label>電話 · Phone</label>
-                <input type="tel" name="phone" required placeholder="" />
-              </div>
-              <div className="field">
-                <label>Email</label>
-                <input type="email" name="email" required placeholder="" />
-              </div>
-              <div className="field full">
-                <label>需求服務 · Service</label>
-                <select name="service">
-                  <option>教科書印刷</option>
-                  <option>數位短版印刷</option>
-                  <option>精裝平裝書籍</option>
-                  <option>企業形象印刷品</option>
-                  <option>客製化服務</option>
-                </select>
-              </div>
-              <div className="field full">
-                <label>需求描述 · Project Details</label>
-                <textarea name="message" required placeholder="尺寸、數量、紙張、裝幀方式、期望交期⋯⋯" rows="4"></textarea>
-              </div>
-              <div className="form-submit">
-                <span className="note">
-                  {formStatus === "sent"   ? "已開啟 Email 草稿，請確認後寄出。" :
-                   formStatus === "error"  ? "⚠️ 送出失敗，請稍後再試。" :
-                   "送出後將開啟 Email 草稿 · 報價單免費"}
-                </span>
-                <button type="submit" className="btn btn-primary" disabled={formStatus === "sending"}>
-                  {formStatus === "sending" ? "送出中..." : formStatus === "sent" ? "已開啟 ✓" : <span>送出詢問 <span className="arr">→</span></span>}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
+      <Contact spec={quoteSpec} onClearSpec={() => setQuoteSpec(null)} services={PRODUCTS.filter((p) => quoteList.includes(p.id)).map((p) => p.zh)} />
 
       </>)}
 
@@ -657,7 +893,7 @@ function App() {
       <section id="process" className="process process-page">
         <div className="container">
           <div className="section-head reveal">
-            <h2>Our <span className="serif">process</span><span className="han">服務流程</span></h2>
+            <SecTitle en="Our process" zh="服務流程" />
             <p className="lede">五個階段，全程透明。從頭到尾負責到底，有問題一定找得到人。往下捲動，一步一步看。</p>
           </div>
         </div>
@@ -680,7 +916,7 @@ function App() {
       {/* ABOUT */}
       <section id="about" className="container about-page">
         <div className="section-head section-head--solo reveal">
-          <h2>About <span className="serif">us</span><span className="han">關於倚樂</span></h2>
+          <SecTitle en="About us" zh="關於倚樂" />
         </div>
         <div className="about-grid">
           <figure className="hero-print about-print reveal">
