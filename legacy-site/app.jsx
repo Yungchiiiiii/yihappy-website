@@ -547,6 +547,10 @@ function openNow() {
 
 // 詢問表單直接寄到公司信箱（FormSubmit）；信箱第一次收到表單時要先點啟用信
 const FORM_ENDPOINT = "https://formsubmit.co/ajax/" + MAIL;
+// 點 Email 直接開 Gmail 的寫信畫面
+const GMAIL_URL = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(MAIL);
+// 送出成功畫面的款式（a／b／c）；網址加 ?done=b 可以預覽其他款
+const DONE_STYLE = new URLSearchParams(location.search).get("done") || "a";
 const WANTS = ["教科書印刷", "數位短版印刷", "精裝平裝書籍", "企業形象印刷品", "客製化印刷服務", "還不確定"];
 
 function Contact({ spec, onClearSpec, services }) {
@@ -593,8 +597,9 @@ function Contact({ spec, onClearSpec, services }) {
   return (
     <section id="contact" className="contact">
       <div className="container">
-        <div className="section-head section-head--solo reveal">
-          <h2>Let's <span className="serif">talk</span><span className="han">聯絡我們</span></h2>
+        <div className="contact-title reveal">
+          <span className="en">Let's talk</span>
+          <h2>聯絡我們</h2>
         </div>
 
         <div className="talk reveal">
@@ -604,7 +609,7 @@ function Contact({ spec, onClearSpec, services }) {
               <span className="k">電話</span>
               <span className="v num">02-2226-5720</span>
             </a>
-            <a className="row" href={`mailto:${MAIL}`}>
+            <a className="row" href={GMAIL_URL} target="_blank" rel="noopener">
               <span className="k">Email</span>
               <span className="v">{MAIL}</span>
             </a>
@@ -614,8 +619,8 @@ function Contact({ spec, onClearSpec, services }) {
             </a>
             <div className="row">
               <span className="k">營業時間</span>
-              <span className="v">
-                週一至週五 09:00–22:00
+              <span className="v hours">
+                <span>週一至週五 09:00–22:00</span>
                 {open !== null && <small><i className={"status " + (open ? "on" : "")}></i>{open ? "現在營業中" : "目前休息中"}</small>}
               </span>
             </div>
@@ -626,7 +631,7 @@ function Contact({ spec, onClearSpec, services }) {
                 src="https://www.google.com/maps?q=新北市中和區中山路二段530號&output=embed"
               ></iframe>
             </div>
-            <p className="motto">急件加印、長期合作，或只是想問問怎麼印比較好，都歡迎來電或留下需求。</p>
+            <p className="motto">急件加印、長期合作，或只是想問問怎麼印比較好，<br />都歡迎來電或留下需求。</p>
           </div>
 
           {status === "idle" || status === "sending" ? (
@@ -680,10 +685,24 @@ function Contact({ spec, onClearSpec, services }) {
           ) : status === "ok" ? (
             <div className="rows done" role="status">
               <h3>線上詢問</h3>
-              <div className="done-box">
-                <span className="tick" aria-hidden="true">✓</span>
-                <p className="big">已成功送出，謝謝您。</p>
-                <p>我們收到您的詢問了，會在 1 個工作日內以電話或 Email 回覆。急件歡迎直接來電 <a href="tel:0222265720">02-2226-5720</a>。</p>
+              <div className={"done-box done-" + DONE_STYLE}>
+                {DONE_STYLE === "a" && <span className="tick" aria-hidden="true">✓</span>}
+                {DONE_STYLE === "b" && (
+                  <span className="seal" aria-hidden="true"><i>倚樂</i><b>已收件</b><i>RECEIVED</i></span>
+                )}
+                <div className="done-text">
+                  <p className="big">已成功送出，謝謝您。</p>
+                  <p>
+                    我們收到您的詢問了，會在 1 個工作日內以電話或 Email 回覆。<br />
+                    急件歡迎直接來電 <a href="tel:0222265720">02-2226-5720</a>。
+                  </p>
+                </div>
+                {DONE_STYLE === "c" && (
+                  <div className="stub">
+                    <div className="stub-head"><span>詢問單</span><span>已送出 ✓</span></div>
+                    <pre>{sent.body}</pre>
+                  </div>
+                )}
                 <button type="button" className="btn btn-ghost" onClick={() => { setStatus("idle"); setSent(null); if (spec) onClearSpec(); }}>再填一份</button>
               </div>
             </div>

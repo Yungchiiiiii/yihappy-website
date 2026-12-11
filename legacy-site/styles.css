@@ -410,7 +410,10 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 
 /* Contact：左右兩欄都是「一列一個標題」，只用細線分隔，不加框；米色底、紅色點綴、內容用宋體 */
 .contact { background: var(--paper); border-top: 1px solid var(--rule); --serif-zh: "Noto Serif TC", "Songti TC", "PMingLiU", serif; }
-.contact .section-head { margin-bottom: clamp(40px, 5vw, 72px); }
+.contact-title { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: clamp(44px, 5vw, 76px); }
+.contact-title .en { font-family: var(--font-display); font-style: italic; font-size: clamp(20px, 1.7vw, 26px); line-height: 1; color: var(--accent); display: inline-flex; align-items: center; gap: 16px; }
+.contact-title .en::after { content: ""; width: 56px; height: 1px; background: var(--accent); }
+.contact-title h2 { font-family: var(--serif-zh); font-weight: 600; font-size: clamp(44px, 5vw, 76px); line-height: 1.15; letter-spacing: 0.14em; color: var(--ink); }
 .talk { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(40px, 7vw, 130px); align-items: start; font-family: var(--font-zh-body); }
 .rows { display: flex; flex-direction: column; min-width: 0; }
 .rows h3 { font-family: var(--serif-zh); font-size: 15px; font-weight: 600; letter-spacing: 0.32em; color: var(--accent); padding-bottom: 16px; border-bottom: 1px solid var(--accent); display: flex; align-items: center; gap: 12px; }
@@ -420,10 +423,11 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .rows .k { font-family: var(--serif-zh); font-size: 15px; letter-spacing: 0.12em; color: var(--ink-soft); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .rows .k em { font-style: normal; font-size: 11.5px; letter-spacing: 0.04em; color: var(--accent); }
 .rows .v { font-family: var(--serif-zh); font-weight: 500; font-size: 18px; line-height: 1.6; letter-spacing: 0.02em; overflow-wrap: anywhere; transition: color .2s ease; }
-.rows .v.num { font-weight: 500; font-size: clamp(28px, 2.4vw, 38px); line-height: 1.1; letter-spacing: 0.03em; }
+.rows .v.num { font-size: 22px; letter-spacing: 0.04em; }
 .rows .v.small { font-weight: 400; font-size: 15px; line-height: 1.8; color: var(--ink-2); }
 .rows .v.small a { color: var(--ink); }
-.rows .v small { font-family: var(--font-zh-body); font-weight: 400; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); margin-left: 14px; white-space: nowrap; }
+.rows .v.hours { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
+.rows .v small { font-weight: 400; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1; letter-spacing: 0.06em; color: var(--ink-soft); white-space: nowrap; }
 .rows a.row:hover { border-bottom-color: var(--accent); }
 .rows a.row:hover .v { color: var(--accent); }
 .rows .ext { font-style: normal; color: var(--ink-mute); }
@@ -451,12 +455,23 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .rows .send .btn-primary:hover { background: var(--accent-2); }
 .rows .honey { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .rows .motto { font-family: var(--serif-zh); font-size: 15px; line-height: 2; letter-spacing: 0.08em; color: var(--ink-soft); margin-top: 22px; padding-left: 16px; border-left: 2px solid var(--accent); }
-.done-box { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: clamp(36px, 5vw, 72px) 0; border-bottom: 1px solid var(--rule); font-family: var(--serif-zh); }
-.done-box .tick { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 24px; font-family: var(--font-zh-body); }
-.done-box .big { font-size: clamp(24px, 2.2vw, 32px); font-weight: 500; letter-spacing: 0.04em; color: var(--ink); margin-top: 8px; }
-.done-box p { font-size: 16px; line-height: 1.9; color: var(--ink-2); max-width: 36em; }
+.done-box { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; padding: clamp(36px, 5vw, 64px) 0; border-bottom: 1px solid var(--rule); font-family: var(--serif-zh); }
+.done-box .big { font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: 0.06em; color: var(--ink); margin-bottom: 12px; }
+.done-box p { font-size: 16px; line-height: 2; color: var(--ink-2); }
 .done-box a { color: var(--accent); }
-.done-box .btn { margin-top: 12px; }
+/* 款式 a：紅色圓形打勾 */
+.done-box .tick { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 24px; font-family: var(--font-zh-body); }
+/* 款式 b：像印章蓋在單子上 */
+.done-b { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 28px 40px; }
+.done-b .done-text { flex: 1 1 calc(100% - 180px); min-width: 240px; }
+.done-b .btn { margin-left: 172px; }
+.done-box .seal { width: 132px; height: 132px; flex-shrink: 0; border: 2px solid var(--accent); border-radius: 50%; outline: 1px solid var(--accent); outline-offset: -8px; color: var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transform: rotate(-9deg); }
+.done-box .seal b { font-size: 26px; font-weight: 600; letter-spacing: 0.14em; margin-right: -0.14em; padding: 3px 0; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
+.done-box .seal i { font-style: normal; font-size: 11px; letter-spacing: 0.22em; margin-right: -0.22em; }
+/* 款式 c：附上一張收執聯，列出剛剛送出的內容 */
+.done-box .stub { align-self: stretch; background: var(--paper-3); padding: 22px 26px 24px; border-top: 2px solid var(--accent); box-shadow: 0 30px 50px -40px rgba(28,26,23,0.45); }
+.done-box .stub-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed rgba(28,26,23,0.25); font-size: 14px; letter-spacing: 0.2em; }
+.done-box .stub-head span:last-child { color: var(--accent); letter-spacing: 0.1em; }
 .map-frame { aspect-ratio: 16/9; overflow: hidden; background: var(--paper-2); filter: grayscale(1) sepia(0.28) contrast(0.95); transition: filter .4s ease; margin-top: 28px; }
 .map-frame:hover { filter: grayscale(0) contrast(1); }
 .map-frame iframe { width: 100%; height: 100%; border: 0; }
@@ -536,6 +551,7 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
   .rows .v small { margin-left: 0; display: flex; margin-top: 4px; }
   .rows textarea { margin-top: 0; }
   .rows .send .btn { width: 100%; justify-content: center; }
+  .done-b .btn { margin-left: 0; }
 }
 
 /* 流程分頁 */
