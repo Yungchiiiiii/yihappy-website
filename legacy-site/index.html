@@ -72,16 +72,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="styles.css" />
-  <script>
-    // 程式載入中先藏起備用文字；8 秒還沒畫出來（例如外部程式庫連不上）才顯示
-    document.documentElement.classList.add("js-loading");
-    setTimeout(function () { document.documentElement.classList.remove("js-loading"); }, 8000);
-  </script>
 </head>
 <body>
 <div id="root">
+<noscript>
 <main class="static">
-  <!-- 程式載入前（或搜尋引擎不執行程式時）的文字內容，載入後會換成完整畫面 -->
+  <!-- 瀏覽器或搜尋引擎不執行程式時才會用到的文字內容，一般訪客看不到 -->
   <h1>倚樂企業有限公司｜教科書印刷、書籍印刷、少量數位印刷</h1>
   <p>倚樂企業位於新北市中和區，自 2009 年起專做教科書與書籍印刷，服務出版社、教育機構與品牌客戶。</p>
   <h2>印刷服務</h2>
@@ -98,6 +94,7 @@
   <p>電話 <a href="tel:0222265720">02-2226-5720</a>，Email <a href="mailto:yihappy.dp@gmail.com">yihappy.dp@gmail.com</a>，地址：新北市中和區中山路二段 530 號 4 樓之一。營業時間週一至週五 09:00–22:00。</p>
   <p><a href="/">首頁</a>｜<a href="/about.html">關於倚樂</a>｜<a href="/process.html">服務流程</a></p>
 </main>
+</noscript>
 </div>
 
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
