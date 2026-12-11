@@ -353,6 +353,13 @@ function ProcessScroller() {
     const moreBelow = () => {
       const sy = scrollY, wb = G.wTop + W.offsetHeight;
       if (G.wTop - sy > innerHeight || wb - sy < innerHeight * 0.5) return false;
+      if (style !== "classic" && !reduce) {
+        // 固定速度播放時：這一步還在播就先不提示，播完才出現
+        let a = -1;
+        for (let i = 0; i < N; i++) if (targetOf(i, sy) > 0.02) a = i;
+        if (a >= 0 && shown[a] < 1) return false;
+        return a < N - 1;
+      }
       return shown[N - 1] < 0.97;
     };
     const setCue = (v) => { if (v !== cueOn) { cueOn = v; cue.classList.toggle("show", v); } };
@@ -361,20 +368,35 @@ function ProcessScroller() {
     const nextStep = () => {
       const f = shown.findIndex((s) => s < 0.97);
       const g = G.steps[f < 0 ? N - 1 : f];
-      scrollTo({ top: g.top - g.Te, behavior: reduce ? "auto" : "smooth" });
+      const timed = style !== "classic" && !reduce;
+      // 固定速度播放時捲到下一步剛停住的位置，讓它自己播；原本的風格捲到畫完的位置
+      scrollTo({ top: g.top - (timed ? lerp(g.Ts, g.Te, 0.45) : g.Te), behavior: reduce ? "auto" : "smooth" });
     };
     cue.addEventListener("click", nextStep);
 
     // 只在需要的時候跑動畫迴圈：捲動時啟動，追上目標就停，不會一直耗電
     let raf = 0, running = false;
     let K = reduce ? 1 : 0.24;
+    // 新風格不跟著捲動快慢走：這一步捲到定位就用固定速度從頭播到完（DUR 秒）；捲回上面才倒回去，下次重播
+    const DUR = 6.2;
+    let lastT = 0;
     function frame() {
       const sy = scrollY;
+      const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      const timed = style !== "classic" && !reduce;
       let moving = false;
       for (let i = 0; i < N; i++) {
         const t = targetOf(i, sy);
+        if (timed) {
+          const was = shown[i];
+          if (t > 0.02) shown[i] = Math.min(1, was + dt / DUR);
+          else shown[i] = Math.max(0, was - dt / 0.4);
+          if (shown[i] !== was) { moving = true; if (shown[i] === 1) armCue(500); }
+        } else {
         shown[i] += (t - shown[i]) * K;
         if (Math.abs(t - shown[i]) < 0.0006) shown[i] = t; else moving = true;
+        }
         render(i);
         if (style !== "classic") { if (fx(i, sy)) moving = true; }
       }
@@ -417,7 +439,9 @@ function ProcessScroller() {
       W.dataset.style = style;
       K = reduce ? 1 : style === "classic" ? 0.24 : 0.15; // 新風格跟捲動跟得再柔一點
       drawn.fill(-1);
-      if (G) { for (let i = 0; i < N; i++) { render(i); fx(i, scrollY); } kick(); }
+      if (G) {
+        measure(); railKey = "";
+        if (style !== "classic") for (let i = 0; i < N; i++) if (targetOf(i, scrollY) >= 1) shown[i] = 1; for (let i = 0; i < N; i++) { render(i); fx(i, scrollY); } kick(); }
     }
     const tick = () => { if (frame()) raf = requestAnimationFrame(tick); else running = false; };
     const kick = () => { if (!running) { running = true; raf = requestAnimationFrame(tick); } };

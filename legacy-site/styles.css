@@ -334,6 +334,10 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .hp-art .tape { stroke-width: 4px; stroke-opacity: .8; opacity: 0; }
 /* 流程動畫風格（.hp[data-style]）：classic 以外的風格才會用到下面這些 */
 .hp-key { font-style: normal; }
+/* 新風格不顯示 01–05 的大數字，圓點改對齊標題 */
+.hp:not([data-style="classic"]) .hp-text .num { display: none; }
+.hp:not([data-style="classic"]) .hp-text h3 { margin-top: 0; }
+.hp:not([data-style="classic"]) .hp-dot { top: calc(clamp(24px, 2vw, 32px) * 0.72 - 8px); }
 .hp-art .hp-ring { stroke: var(--accent); stroke-width: 2.2px; fill: none; }
 .hp:not([data-style="classic"]) .hp-text > :not(.hp-dot) { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform 1s cubic-bezier(.2,.7,.2,1); }
 .hp:not([data-style="classic"]) .hp-pin.in .hp-text > :not(.hp-dot) { opacity: 1; transform: none; }
