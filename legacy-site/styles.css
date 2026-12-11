@@ -336,13 +336,15 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .about-body .lead { font-family: var(--font-display); font-size: clamp(28px, 2.4vw, 38px); line-height: 1.45; color: var(--ink); font-weight: 400; margin-bottom: 36px; }
 
 /* Quote tool */
-/* 線上估價：和聯絡我們同一套語言（米色底、紅色點綴、宋體、一列一個標題、細線分隔）。
-   左邊每一列都是按鈕，右邊是一張會跟著更新的估價單。 */
-.quote-tool { background: var(--paper); color: var(--ink); border-top: 1px solid var(--rule); padding: clamp(64px,8vw,110px) 0; position: relative; z-index: 2; --line: rgba(28,26,23,0.24); }
+/* 線上估價：版面和聯絡我們同一套（宋體、一列一個標題、細線分隔），但整塊改黑底，讓頁面有明暗變化。
+   做法是在這一區把墨色與紙色對調，所以下面的規則照常寫 var(--ink)／var(--paper) 即可。
+   選中的按鈕用米色底黑字（不用紅底白字，看不清楚）；紅色只留給細線和小圓點。 */
+.quote-tool { --ink: #F4EFE6; --ink-2: #E9E3D7; --paper: #1C1A17; --paper-3: #24211D; --ink-soft: rgba(244,239,230,0.68); --ink-mute: rgba(244,239,230,0.46); --rule: rgba(244,239,230,0.14); --line: rgba(244,239,230,0.3); --accent: #E5173F;
+  background: var(--paper); color: var(--ink); padding: clamp(64px,8vw,110px) 0; position: relative; z-index: 2; }
 .qt-title { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: clamp(44px, 5vw, 76px); }
 .qt-title p { font-family: var(--serif-zh); font-size: 16px; letter-spacing: 0.08em; color: var(--ink-soft); margin-top: 6px; }
 .qt-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr); gap: clamp(40px, 7vw, 130px); align-items: start; font-family: var(--serif-zh); }
-.qt-grid h3 { font-family: var(--serif-zh); font-size: 15px; font-weight: 600; letter-spacing: 0.32em; color: var(--accent); padding-bottom: 16px; border-bottom: 1px solid var(--accent); display: flex; align-items: center; gap: 12px; }
+.qt-grid h3 { font-family: var(--serif-zh); font-size: 15px; font-weight: 600; letter-spacing: 0.32em; color: var(--ink); padding-bottom: 16px; border-bottom: 1px solid var(--accent); display: flex; align-items: center; gap: 12px; }
 .qt-grid h3::before { content: ""; width: 7px; height: 7px; background: var(--accent); border-radius: 50%; }
 
 .qt-rows { display: flex; flex-direction: column; min-width: 0; }
@@ -350,15 +352,16 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .qt-row.top { align-items: start; }
 .qt-row.top .qt-k { padding-top: 14px; }
 .qt-k { font-size: 15px; letter-spacing: 0.12em; color: var(--ink-soft); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.qt-k em { font-style: normal; font-size: 11.5px; letter-spacing: 0.04em; color: var(--accent); }
+.qt-k em { font-style: normal; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-mute); }
+.qt-k small { flex-basis: 100%; font-size: 12.5px; letter-spacing: 0.04em; color: var(--ink-mute); }
 .qt-v { min-width: 0; }
 .qt-opts { display: flex; flex-wrap: wrap; gap: 10px; }
 .qt-opts button { min-height: 46px; padding: 0 22px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font-family: var(--serif-zh); font-weight: 500; font-size: 16px; letter-spacing: 0.04em; cursor: pointer; display: inline-flex; align-items: baseline; gap: 8px; line-height: 44px; transition: background .2s ease, border-color .2s ease, color .2s ease, transform .15s ease; }
 .qt-opts button small { font-family: var(--font-display); font-size: 12.5px; letter-spacing: 0.02em; color: var(--ink-mute); transition: color .2s ease; }
 .qt-opts button:hover { border-color: var(--ink); }
 .qt-opts button:active { transform: scale(0.97); }
-.qt-opts button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.qt-opts button.on small { color: rgba(255,255,255,0.78); }
+.qt-opts button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.qt-opts button.on small { color: rgba(28,26,23,0.62); }
 .qt-opts.small { margin-top: 16px; gap: 8px; }
 .qt-opts.small button { min-height: 38px; line-height: 36px; padding: 0 16px; font-family: var(--font-display); font-size: 16px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 
@@ -375,8 +378,7 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .qt-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .qt-tiers button { text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 13px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
 .qt-tiers button b { font-weight: 500; color: var(--ink); font-size: 14.5px; }
-.qt-tiers button.on { border-color: var(--accent); }
-.qt-tiers button.on b { color: var(--accent); }
+.qt-tiers button.on { border-color: var(--ink); background: rgba(244,239,230,0.07); }
 .quote-tool :is(button, a):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .qt-slip { position: sticky; top: 112px; display: flex; flex-direction: column; min-width: 0; }
@@ -388,12 +390,13 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .slip-lines .pending dt, .slip-lines .pending dd { color: var(--ink-soft); font-weight: 400; }
 .slip-total { padding: 30px 0 28px; }
 .slip-total .lbl { font-size: 13.5px; letter-spacing: 0.12em; color: var(--ink-soft); }
-.slip-total .price { font-family: var(--font-display); font-size: clamp(40px, 3.6vw, 58px); line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 10px; letter-spacing: -0.01em; color: var(--accent); }
+.slip-total .price { font-family: var(--font-display); font-size: clamp(40px, 3.6vw, 58px); line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 10px; letter-spacing: -0.01em; color: var(--ink); }
 .slip-total .price .currency { font-size: 0.36em; color: var(--ink-soft); margin-right: 10px; letter-spacing: 0.06em; }
 .slip-total .each { font-size: 14.5px; letter-spacing: 0.06em; color: var(--ink-soft); margin-top: 10px; }
 .slip-total .each b { font-family: var(--font-display); font-weight: 400; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.slip-cta { justify-content: center; background: var(--accent); min-height: 54px; font-size: 15px; }
-.slip-cta:hover { background: var(--accent-2); }
+.slip-cta { justify-content: center; min-height: 54px; font-size: 15px; }
+.quote-tool .btn-primary { background: var(--ink); color: var(--paper); }
+.quote-tool .btn-primary:hover { background: #fff; color: var(--paper); }
 .slip-note { font-size: 13px; line-height: 1.9; letter-spacing: 0.04em; color: var(--ink-mute); margin-top: 18px; }
 .slip-note a { color: var(--ink); white-space: nowrap; }
 .qt-bar { display: none; }
@@ -487,8 +490,8 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
   .qt-slip { position: static; }
   .qt-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; position: sticky; bottom: 0; z-index: 3; margin: 0 calc(-1 * var(--pad-x)); padding: 12px var(--pad-x) calc(12px + env(safe-area-inset-bottom)); background: var(--paper-3); border-top: 1px solid var(--accent); }
   .qt-bar small { display: block; font-size: 12px; letter-spacing: 0.12em; color: var(--ink-soft); }
-  .qt-bar b { font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .qt-bar .btn { background: var(--accent); flex-shrink: 0; }
+  .qt-bar b { font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .qt-bar .btn { flex-shrink: 0; }
   .hero-grid, .section-head, .about-grid, .talk, .footer-grid { grid-template-columns: 1fr; gap: 40px; }
   .product-grid { grid-template-columns: 1fr 1fr; }
   .hp { --rail: 40px; padding-top: 0; }

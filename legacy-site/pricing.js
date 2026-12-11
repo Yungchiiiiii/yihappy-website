@@ -18,7 +18,7 @@ window.YH_PRICING = {
     pages: { min: 16, max: 1312, step: 2 },
     qty:   { min: 10, max: 2000, step: 2 },
   },
-  // 內頁印刷：每面單價
+  // 內頁印刷：每面單價（混搭＝彩色頁與黑白頁各自照下面的單價分開算）
   inside: {
     bw:    { label: "黑白", tiers: [{ from: 10, lo: 0.25, hi: 0.35 }] },
     color: { label: "彩色", tiers: [{ from: 10, lo: 1,    hi: 1.8  }] },
@@ -26,9 +26,10 @@ window.YH_PRICING = {
   // 成書費：每本
   perBook: { label: "成書費", tiers: [{ from: 10, lo: 25, hi: 25 }] },
   sizes: [
-    { id: "a4",    label: "A4", note: "21 × 29.7 cm" },
-    { id: "b5",    label: "B5", note: "18.2 × 25.7 cm" },
-    { id: "a5",    label: "A5", note: "14.8 × 21 cm" },
+    { id: "8k",    label: "8開",  note: "21 × 29.7 cm" },
+    { id: "16k",   label: "16開", note: "19 × 26 cm" },
+    { id: "18k",   label: "18開", note: "17 × 23 cm" },
+    { id: "32k",   label: "32開", note: "14.8 × 21 cm" },
     { id: "other", label: "其他尺寸", note: "詢價時說明" },
   ],
   papers: [
