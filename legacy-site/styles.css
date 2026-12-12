@@ -16,10 +16,10 @@
 
   --font-zh-title:    "Noto Sans TC", "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;
   --font-zh-body:     "Noto Sans TC", "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;
-  --font-display:     "Times New Roman", Times, var(--font-zh-title);
+  --font-display:     "Tinos", "Times New Roman", Times, var(--font-zh-title);
   --font-han-display: var(--font-zh-title);
-  --font-sans:        "Times New Roman", Times, var(--font-zh-body);
-  --font-mono:        "Times New Roman", Times, var(--font-zh-body);
+  --font-sans:        "Tinos", "Times New Roman", Times, var(--font-zh-body);
+  --font-mono:        "Tinos", "Times New Roman", Times, var(--font-zh-body);
   --serif-zh:         "Noto Serif TC", "Songti TC", "PMingLiU", serif;
 
   --maxw:   1720px;
