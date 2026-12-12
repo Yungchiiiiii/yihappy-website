@@ -451,8 +451,6 @@ def svc_digital():
 
 def svc_hardcover():
     S = Scene(400, 300, 1.25, 196, 64, mode="tile")
-    # 平裝書（後方平放）
-    book_flat(S, -42, -6, 0, 78, 104, 9, "平裝")
     # 精裝書（直立）：封面在 y 最大面、書背在 x 最大面
     x, y, z, w, d, h = 0, 34, 0, 86, 26, 118
     X, Y, Z = x + w, y + d, z + h
@@ -484,8 +482,10 @@ def svc_hardcover():
     S.line((x + 28, Y, 34), (X - 28, Y, 34), "h")
     # 書籤帶從底部垂出
     S.poly([(x + 62, Y, 1), (x + 66, Y, 1), (x + 66, Y, -16), (x + 64, Y, -13), (x + 62, Y, -16)], "d")
-    # 前方一本攤平的小冊
-    book_flat(S, 100, 74, 0, 60, 44, 5)
+    # 平裝書：放在精裝書前面，不壓在下面
+    book_flat(S, -34, 84, 0, 84, 60, 8, "平裝")
+    book_flat(S, -30, 87, 8, 78, 55, 7, "平裝")
+    book_flat(S, 92, 78, 0, 60, 44, 5)
     S.save("svc-hardcover.svg", "精裝平裝書籍")
 
 
@@ -497,7 +497,8 @@ def svc_corporate():
         S.text("top", z, x + 10, y + 27, "REPORT 2026", size=8, weight=500)
         S.path3([(x + 10, y + d - 18, z), (x + 26, y + d - 30, z), (x + 40, y + d - 24, z), (x + w - 10, y + d - 42, z)], "f")
         S.line((x + 10, y + d - 10, z), (x + w - 10, y + d - 10, z), "h")
-    book_flat(S, -30, -20, 0, 92, 70, 6, None, cover)
+    book_flat(S, -27, -18, 0, 88, 67, 6)
+    book_flat(S, -30, -20, 6, 92, 70, 6, None, cover)
     # 三折頁（直立、鋸齒）
     base = [(52, 6), (88, 22), (124, 6), (160, 22)]
     H = 66
@@ -518,23 +519,26 @@ def svc_corporate():
             pts = [at(0.5 + 0.18 * math.cos(math.radians(a)) / 1, 26 + 8 * math.sin(math.radians(a))) for a in range(0, 361, 15)]
             S.path3(pts, "f", close=True)
     # 名片（前方一疊）
-    sheet_stack(S, 70, 64, 0, 56, 34, 7, gap=1.2)
+    cy0 = 56
+    S.poly([(26, cy0 + 10, 0), (80, cy0 + 20, 0), (76, cy0 + 52, 0), (22, cy0 + 42, 0)])
+    sheet_stack(S, 70, cy0, 0, 56, 34, 7, gap=1.2)
     zc = 8.4
-    S.ellipse("top", 84, 81, zc, 6, "f", fill=False)
-    S.line((96, 76, zc), (118, 76, zc), "f")
-    S.line((96, 82, zc), (112, 82, zc), "h")
-    S.line((96, 87, zc), (115, 87, zc), "h")
-    # 散落的一張名片
-    S.poly([(30, 82, 0), (84, 92, 0), (80, 124, 0), (26, 114, 0)])
+    S.ellipse("top", 84, cy0 + 17, zc, 6, "f", fill=False)
+    S.line((96, cy0 + 12, zc), (118, cy0 + 12, zc), "f")
+    S.line((96, cy0 + 18, zc), (112, cy0 + 18, zc), "h")
+    S.line((96, cy0 + 23, zc), (115, cy0 + 23, zc), "h")
     S.save("svc-corporate.svg", "企業形象印刷品")
 
 
 def svc_custom():
     S = Scene(400, 300, 1.2, 150, 66, mode="tile")
+    # 後面：紙筒
+    S.cylinder("z", 22, -56, 0, 74, 13)
+    S.ellipse("top", 22, -56, 74, 10, "f", fill=False)
+    for zz in (9, 64):
+        S.path3(S.circle_pts("top", 22, -56, zz, 13, a0=-36, a1=144), "f")
     # 攤平的盒型刀模（實線為裁切、虛線為摺線）
-    ox, oy, W, D, Hh = -40, 40, 52, 34, 22
-    net = [(0, 0), (W + Hh, 3), (W + Hh, D - 3), (W, D), (W, D + Hh), (0, D + Hh), (0, D), (-Hh, D - 3), (-Hh, 3),
-           (0, 0), (0, -Hh), (0, -Hh - D), (5, -Hh - D - 10), (W - 5, -Hh - D - 10), (W, -Hh - D), (W, 0)]
+    ox, oy, W, D, Hh = -34, 40, 52, 34, 22
     net = [(0, 0), (0, -Hh), (0, -Hh - D), (5, -Hh - D - 10), (W - 5, -Hh - D - 10), (W, -Hh - D), (W, -Hh), (W, 0),
            (W + Hh, 3), (W + Hh, D - 3), (W, D), (W, D + Hh), (0, D + Hh), (0, D), (-Hh, D - 3), (-Hh, 3)]
     S.poly([(ox + u, oy + v, 0) for u, v in net], "d")
@@ -545,15 +549,19 @@ def svc_custom():
     S.ellipse("top", ox + W / 2, oy + D / 2, 0, 8, "h", fill=False)
     S.text("top", 0, ox + 6, oy - Hh - D / 2 + 2, "LID", size=5.5)
     # 折好的盒子，盒蓋半開
-    bx, by, bw, bd, bh = 92, -40, 56, 40, 34
+    bx, by, bw, bd, bh = 66, -30, 62, 46, 38
     S.box(bx, by, 0, bw, bd, bh)
     S.poly([(bx + 3, by + 3, bh), (bx + bw - 3, by + 3, bh), (bx + bw - 3, by + bd - 3, bh), (bx + 3, by + bd - 3, bh)], "f", fill=False)
     a = math.radians(64)
     L = bd
-    lid = [(bx, by, bh), (bx + bw, by, bh), (bx + bw, by + L * math.cos(a) * -1 + 0, bh + L * math.sin(a)), (bx, by - L * math.cos(a), bh + L * math.sin(a))]
-    S.poly(lid)
+    S.poly([(bx, by, bh), (bx + bw, by, bh), (bx + bw, by - L * math.cos(a), bh + L * math.sin(a)), (bx, by - L * math.cos(a), bh + L * math.sin(a))])
+    # 盒子前面的小方盒
+    S.box(96, 30, 0, 34, 30, 22)
+    S.line((96, 60, 16), (130, 60, 16), "f")
+    S.line((130, 30, 16), (130, 60, 16), "f")
+    S.poly([(100, 34, 22), (126, 34, 22), (126, 56, 22), (100, 56, 22)], "h", fill=False)
     # 色票扇
-    px, py = 64, 96
+    px, py = 36, 86
     for i, ang in enumerate([-8, 6, 20, 34, 48]):
         t = math.radians(ang)
         def rp(u, v):
@@ -562,7 +570,6 @@ def svc_custom():
         for j in range(4):
             S.path3([rp(30 + j * 12, -6), rp(30 + j * 12, 6)], "h")
     S.ellipse("top", px + 4, py, 0, 2.6, "d", fill=False)
-    # 四角裁切線
     S.save("svc-custom.svg", "客製化印刷服務")
 
 
