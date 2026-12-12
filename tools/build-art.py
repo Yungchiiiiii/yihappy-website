@@ -449,43 +449,54 @@ def svc_digital():
     S.save("svc-digital.svg", "數位短版印刷")
 
 
-def svc_hardcover():
-    S = Scene(400, 300, 1.25, 196, 64, mode="tile")
-    # 精裝書（直立）：封面在 y 最大面、書背在 x 最大面
-    x, y, z, w, d, h = 0, 34, 0, 86, 26, 118
-    X, Y, Z = x + w, y + d, z + h
-    bulge = 7
-    def arc(zz, inset=0, n=16):
-        return [(X + bulge * math.sin(math.pi * i / n) - inset, y + 1.5 + (d - 3) * i / n, zz) for i in range(n + 1)]
-    # 圓弧書背（往外凸）：外框取上下兩條弧的外輪廓
-    H = S.hull([S.p(*q) for q in arc(z) + arc(Z) + [(X, y, z), (X, y, Z), (X, Y, z), (X, Y, Z)]])
-    S.add('<path class="d" d="M' + " L".join(f"{f(a)} {f(b)}" for a, b in H) + f'Z" fill="{S.fill}"/>')
-    S.poly([(x, Y, z), (X, Y, z), (X, Y, Z), (x, Y, Z)])
-    S.path3([(x, y, Z), (X, y, Z)] + arc(Z)[1:-1] + [(X, Y, Z), (x, Y, Z)], "d", close=True, fill=True)
-    S.path3(arc(z)[8:], "d")
+def vtext(S, Y, xc, ztop, s, size=6.5):
+    """直排文字（書背用）：一個字一個字往下排。"""
+    for i, ch in enumerate(s):
+        S.text("xz", Y, xc, -(ztop - (i + 1) * size * 1.18), ch, size=size, anchor="middle")
+
+
+def book_round(S, x, t, d, H, title=None):
+    """直立的圓背精裝書：書背朝 y 最大面並往外凸，厚度沿 x。"""
+    X, Y = x + t, d
+    bulge = min(5.5, t * 0.24)
+    def arc(zz, n=14):
+        return [(x + 0.6 + (t - 1.2) * i / n, Y + bulge * math.sin(math.pi * i / n), zz) for i in range(n + 1)]
+    S.poly([(X, 0, 0), (X, Y, 0), (X, Y, H), (X, 0, H)])
+    Hh = S.hull([S.p(*q) for q in arc(0) + arc(H) + [(x, Y, 0), (x, Y, H), (X, Y, 0), (X, Y, H)]])
+    S.add('<path class="d" d="M' + " L".join(f"{f(a)} {f(b)}" for a, b in Hh) + f'Z" fill="{S.fill}"/>')
+    S.path3([(x, 0, H), (X, 0, H), (X, Y, H)] + arc(H)[::-1] + [(x, Y, H)], "d", close=True, fill=True)
     # 書頂：書板包住書頁
-    S.path3([(x + 3, y + 2.5, Z), (X - 2, y + 2.5, Z)] + [(X - 2 + 4 * math.sin(math.pi * i / 12), y + 2.5 + (d - 5) * i / 12, Z) for i in range(1, 12)] + [(X - 2, Y - 2.5, Z), (x + 3, Y - 2.5, Z)], "f", close=True)
-    for i in range(1, 5):
-        yy = y + 2.5 + (d - 5) * i / 5
-        S.line((x + 5, yy, Z), (X - 4, yy, Z), "h")
-    # 竹節：沿著書背弧度的凸線，頂部花布
-    for zz in (20, 32, 86, 98):
+    S.line((x + 1.6, 2, H), (x + 1.6, Y - 0.5, H), "f")
+    S.line((X - 1.6, 2, H), (X - 1.6, Y - 0.5, H), "f")
+    n = max(2, int(t / 2.8))
+    for i in range(1, n):
+        xx = x + 1.6 + (t - 3.2) * i / n
+        S.line((xx, 3, H), (xx, Y + bulge * 0.5, H), "h")
+    # 竹節
+    for zz in (14, 21, H - 14, H - 21):
         S.path3(arc(zz), "f")
-    S.path3(arc(Z - 3.5), "h")
-    # 封面靠書背的溝槽
-    S.line((X - 7, Y, 2), (X - 7, Y, Z - 2), "h")
-    # 封面：燙金框 + 書名
-    S.poly([(x + 10, Y, 12), (X - 10, Y, 12), (X - 10, Y, Z - 12), (x + 10, Y, Z - 12)], "f", fill=False)
-    S.poly([(x + 14, Y, 16), (X - 14, Y, 16), (X - 14, Y, Z - 16), (x + 14, Y, Z - 16)], "h", fill=False)
-    S.ellipse("xz", x + w / 2, 70, Y, 13, "f", fill=False)
-    S.text("xz", Y, x + w / 2, -42, "HARDCOVER", size=6, anchor="middle")
-    S.line((x + 28, Y, 34), (X - 28, Y, 34), "h")
-    # 書籤帶從底部垂出
-    S.poly([(x + 62, Y, 1), (x + 66, Y, 1), (x + 66, Y, -16), (x + 64, Y, -13), (x + 62, Y, -16)], "d")
-    # 平裝書：放在精裝書前面，不壓在下面
-    book_flat(S, -34, 84, 0, 84, 60, 8, "平裝")
-    book_flat(S, -30, 87, 8, 78, 55, 7, "平裝")
-    book_flat(S, 92, 78, 0, 60, 44, 5)
+    S.path3(arc(H - 3.5), "h")
+    if title:
+        vtext(S, Y + bulge, x + t / 2, H / 2 + len(title) * 5, title, size=min(8, t * 0.4))
+        S.ellipse("xz", x + t / 2, 33, Y + bulge, min(4, t * 0.18), "h", fill=False)
+
+
+def svc_hardcover():
+    """圓背精裝書直立一排，一本斜靠露出封面，前面平放一本（與教科書 C 款同一種排法）"""
+    S = Scene(400, 300, 1.2, 150, 70, mode="tile")
+    d, x = 64, 0
+    for t, H, sp in [(24, 100, "精裝"), (20, 94, "精裝"), (27, 104, "典藏"), (20, 94, "精裝"), (23, 98, "精裝")]:
+        book_round(S, x, t, d, H, sp)
+        x += t
+    lean_book(S, x + 25, 0, d, 15, 96, 14, lean_cover("精裝", "HARDCOVER"))
+    # 前面平放一本，書籤帶垂出
+    def cover(S, x, y, z, w, d):
+        S.poly([(x + 8, y + 8, z), (x + w - 8, y + 8, z), (x + w - 8, y + d - 8, z), (x + 8, y + d - 8, z)], "f", fill=False)
+        S.poly([(x + 11, y + 11, z), (x + w - 11, y + 11, z), (x + w - 11, y + d - 11, z), (x + 11, y + d - 11, z)], "h", fill=False)
+        S.ellipse("top", x + w * 0.5, y + d * 0.4, z, 11, "f", fill=False)
+        S.text("top", z, x + w * 0.5, y + d - 19, "HARDCOVER", size=6, anchor="middle")
+    book_flat(S, 4, 88, 0, 100, 70, 13, "精裝", cover)
+    S.poly([(84, 158, 1), (88, 158, 1), (88, 158, -13), (86, 158, -10), (84, 158, -13)], "d")
     S.save("svc-hardcover.svg", "精裝平裝書籍")
 
 
@@ -532,11 +543,6 @@ def svc_corporate():
 
 def svc_custom():
     S = Scene(400, 300, 1.2, 150, 66, mode="tile")
-    # 後面：紙筒
-    S.cylinder("z", 22, -56, 0, 74, 13)
-    S.ellipse("top", 22, -56, 74, 10, "f", fill=False)
-    for zz in (9, 64):
-        S.path3(S.circle_pts("top", 22, -56, zz, 13, a0=-36, a1=144), "f")
     # 攤平的盒型刀模（實線為裁切、虛線為摺線）
     ox, oy, W, D, Hh = -34, 40, 52, 34, 22
     net = [(0, 0), (0, -Hh), (0, -Hh - D), (5, -Hh - D - 10), (W - 5, -Hh - D - 10), (W, -Hh - D), (W, -Hh), (W, 0),
