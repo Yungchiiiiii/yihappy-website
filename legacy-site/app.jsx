@@ -656,6 +656,13 @@ function Contact({ spec, onClearSpec, services }) {
               <span className="k">地址</span>
               <span className="v">新北市中和區中山路二段 530 號 4 樓之一 <i className="ext">↗</i></span>
             </a>
+            <div className="row">
+              <span className="k">營業時間</span>
+              <span className="v hours">
+                <span>週一至週五 09:00–22:00</span>
+                {open !== null && <small><i className={"status " + (open ? "on" : "")}></i>{open ? "現在營業中" : "目前休息中"}</small>}
+              </span>
+            </div>
             <figure className="map-frame">
               <iframe
                 loading="lazy"
@@ -668,13 +675,6 @@ function Contact({ spec, onClearSpec, services }) {
                 <a href={ROUTE_URL} target="_blank" rel="noopener">規劃路線 <i className="ext">↗</i></a>
               </figcaption>
             </figure>
-            <div className="row">
-              <span className="k">營業時間</span>
-              <span className="v hours">
-                <span>週一至週五 09:00–22:00</span>
-                {open !== null && <small><i className={"status " + (open ? "on" : "")}></i>{open ? "現在營業中" : "目前休息中"}</small>}
-              </span>
-            </div>
             <p className="motto">急件加印、長期合作，或只是想問問怎麼印比較好，<br />都歡迎來電或留下需求。</p>
           </div>
 
