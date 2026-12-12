@@ -992,38 +992,16 @@ function App() {
       {/* FOOTER */}
       <footer className="footer">
         <div className="container">
-          <div className="footer-grid">
-            <div className="logo-block">
-              <div className="footer-brand">
-                <img className="footer-logo" src="logo-new.png?v=pdf-logo-20260709" alt="倚樂 CTP、依需印刷、數位直噴、平面設計" width="834" height="579" />
-              </div>
-              <p>自 2009 年起深耕教科書與精緻書籍印刷。以實在的品質與一站式服務，成為您長期信賴的印刷夥伴。</p>
-            </div>
-            <div className="col">
-              <h4>Services</h4>
-              <a href={`${HOME}#products`}>教科書印刷</a>
-              <a href={`${HOME}#products`}>數位短版印刷</a>
-              <a href={`${HOME}#products`}>精裝平裝書籍</a>
-              <a href={`${HOME}#products`}>企業形象</a>
-              <a href={`${HOME}#products`}>客製化服務</a>
-            </div>
-            <div className="col">
-              <h4>Company</h4>
-              <a href="about.html">關於我們</a>
-              <a href="process.html">服務流程</a>
-              <a href={`${HOME}#contact`}>聯絡我們</a>
-            </div>
-            <div className="col">
-              <h4>Contact</h4>
-              <p>新北市中和區中山路二段 530 號 4 樓之一</p>
-              <p>02-22265720</p>
-              <p>yihappy.dp@gmail.com</p>
-            </div>
+          <div className="footer-main">
+            <a className="footer-brand" href={HOME}>
+              <img className="footer-logo" src="logo-new.png?v=pdf-logo-20260709" alt="倚樂 CTP、依需印刷、數位直噴、平面設計" width="834" height="579" />
+            </a>
+            <address className="footer-info">
+              <span>新北市中和區中山路二段 530 號 4 樓之一</span>
+              <span><a href="tel:+886222265720">02-2226 5720</a><i>·</i><a href="mailto:yihappy.dp@gmail.com">yihappy.dp@gmail.com</a></span>
+            </address>
           </div>
-          <div className="footer-bottom">
-            <div>© 2009–2026 Yi Happy Co., Ltd. All rights reserved.</div>
-            <div>Made with care in Zhonghe, Taiwan</div>
-          </div>
+          <div className="footer-bottom">© 2009–2026 倚樂 Yi Happy Co., Ltd.</div>
         </div>
       </footer>
 
