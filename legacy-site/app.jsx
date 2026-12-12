@@ -508,7 +508,7 @@ function QuoteTool({ onInquire }) {
             <div className="qt-group" role="group" aria-label="數量">
               <h3><span className="n">3</span>數量</h3>
               <div className="qt-fields">
-              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[10, 50, 100, 300, 500, 1000]} />
+              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[10, 50, 100, 300, 500]} />
               {est && (
                 <div className="qt-tiers" aria-label="數量級距">
                   {from.map((f, i) => (
