@@ -71,7 +71,6 @@ window.YH_PRICING = {
   ],
   // 線上不計價、正式報價時確認的項目
   extras: [
-    { id: "sewn",   label: "線膠裝" },
     { id: "saddle", label: "騎馬釘" },
     { id: "spot",   label: "局部光" },
     { id: "foil",   label: "燙金" },
