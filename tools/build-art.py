@@ -276,73 +276,176 @@ def pen(S, x, y, z, L, r=2.2):
 # ======================================================================
 # 服務卡片（黑底白線）
 # ======================================================================
-def svc_textbook():
-    S = Scene(400, 300, 1.25, 168, 92, mode="tile")
-    books = [
-        (0, 0, 0, 120, 84, 15, "國語"),
-        (4, 3, 15, 114, 80, 13, "數學"),
-        (-2, 1, 28, 118, 83, 16, "自然科學"),
-        (6, 5, 44, 110, 77, 12, "社會"),
-    ]
-    for x, y, z, w, d, h, sp in books[:-1]:
-        book_flat(S, x, y, z, w, d, h, sp)
+def pencil(S, x, py, zt=0, L=76):
+    S.box(x, py, zt, L, 5, 5)
+    S.poly([(x + L, py, zt), (x + L + 11, py + 2.5, zt + 2.5), (x + L, py + 5, zt + 5)], "d")
+    S.line((x + L, py, zt + 5), (x + L + 11, py + 2.5, zt + 2.5), "f")
+    S.line((x + L, py + 5, zt), (x + L + 11, py + 2.5, zt + 2.5), "f")
+    S.box(x - 6, py, zt, 6, 5, 5)
+    S.line((x + 4, py + 5, zt + 2.5), (x + L - 6, py + 5, zt + 2.5), "h")
 
+
+def tb_cover(title="國民中學 · 第二冊"):
     def cover(S, x, y, z, w, d):
         S.poly([(x + 10, y + 10, z), (x + w - 10, y + 10, z), (x + w - 10, y + d - 10, z), (x + 10, y + d - 10, z)], "f", fill=False)
         S.ellipse("top", x + w * 0.62, y + d * 0.42, z, 13, "f", fill=False)
         S.ellipse("top", x + w * 0.62, y + d * 0.42, z, 7, "h", fill=False)
         text_lines(S, "top", z, x + 18, y + 20, [34, 22], 7)
-        S.text("top", z, x + 18, y + d - 20, "國民中學 · 第二冊", size=6.5, cls="tx")
-    x, y, z, w, d, h, sp = books[-1]
-    book_flat(S, x, y, z, w, d, h, sp, cover)
-    # 鉛筆
-    zt, py = 0, 104
-    S.box(30, py, zt, 76, 5, 5)
-    S.poly([(106, py, zt), (117, py + 2.5, zt + 2.5), (106, py + 5, zt + 5)], "d")
-    S.line((106, py, zt + 5), (117, py + 2.5, zt + 2.5), "f")
-    S.line((106, py + 5, zt), (117, py + 2.5, zt + 2.5), "f")
-    S.box(24, py, zt, 6, 5, 5)
-    S.line((34, py + 5, zt + 2.5), (100, py + 5, zt + 2.5), "h")
+        S.text("top", z, x + 18, y + d - 20, title, size=6.5, cls="tx")
+    return cover
+
+
+def lean_book(S, xb, y0, w, t, H, a_deg, cover=None, spine_lines=True):
+    """斜靠的書：底邊在 x=xb，往 -x 方向靠。封面朝右上（x 最大面）。"""
+    a = math.radians(a_deg)
+    u = (-math.sin(a), math.cos(a)); n = (math.cos(a), math.sin(a))
+    A = (xb, 0); B = (A[0] + H * u[0], H * u[1]); C = (B[0] + t * n[0], B[1] + t * n[1]); D = (A[0] + t * n[0], t * n[1])
+    y1 = y0 + w
+    q = lambda P, y: (P[0], y, P[1])
+    S.poly([q(B, y0), q(C, y0), q(C, y1), q(B, y1)])            # 書頂
+    S.poly([q(A, y1), q(D, y1), q(C, y1), q(B, y1)])            # 書背（y 最大面）
+    S.poly([q(D, y0), q(D, y1), q(C, y1), q(C, y0)])            # 封面
+    def sp(k, hgt):   # 書背上的點
+        return (A[0] + k * t * n[0] + hgt * u[0], y1, k * t * n[1] + hgt * u[1])
+    if spine_lines:
+        S.path3([sp(0.08, 7), sp(0.92, 7)], "f"); S.path3([sp(0.08, H - 7), sp(0.92, H - 7)], "f")
+    for i in range(1, 4):
+        k = i / 4
+        S.path3([(B[0] + k * t * n[0], y0 + 2, B[1] + k * t * n[1]), (B[0] + k * t * n[0], y1 - 2, B[1] + k * t * n[1])], "h")
+    def cv(uu, vv):   # 封面座標：uu 由左（y1）往右，vv 由上往下
+        return (C[0] - vv * u[0], y1 - uu, C[1] - vv * u[1])
+    o, px, pv = S.p(*cv(0, 0)), S.p(*cv(1, 0)), S.p(*cv(0, 1))
+    m = (px[0] - o[0], px[1] - o[1], pv[0] - o[0], pv[1] - o[1], o[0], o[1])
+    if cover:
+        cover(S, cv, m, w, H)
+    return sp
+
+
+def lean_cover(title, sub):
+    def cover(S, cv, m, w, H):
+        S.path3([cv(8, 8), cv(w - 8, 8), cv(w - 8, H - 8), cv(8, H - 8)], "f", close=True)
+        cx, cy, r = w / 2, H * 0.6, 15
+        for rr, cls in ((r, "f"), (r * 0.55, "h")):
+            S.path3([cv(cx + rr * math.cos(math.radians(t)), cy + rr * math.sin(math.radians(t))) for t in range(0, 361, 10)], cls, close=True)
+        S.path3([cv(15, H - 18), cv(w - 15, H - 18)], "h")
+        S.add(f'<text class="tx" transform="{S.mtx(m)}" x="15" y="27" font-size="11" font-weight="500">{title}</text>')
+        S.add(f'<text class="tx" transform="{S.mtx(m)}" x="15" y="37" font-size="5.6">{sub}</text>')
+    return cover
+
+
+def svc_textbook():
+    """兩疊課本 + 一本立著露出封面"""
+    S = Scene(400, 300, 1.2, 160, 80, mode="tile")
+    # 後面高的一疊
+    z = 0
+    for i, (dx, dy, w, d, h, sp) in enumerate([(0, 0, 112, 80, 13, "國語"), (3, 2, 108, 77, 12, "數學"), (-2, 1, 112, 80, 14, "自然科學"), (2, 3, 106, 76, 12, "社會"), (-1, 0, 110, 79, 13, "英語")]):
+        book_flat(S, dx, dy, z, w, d, h, sp, tb_cover() if i == 4 else None)
+        z += h
+    # 斜靠在書堆右側的一本，封面朝外
+    lean_book(S, 112 + 30, 4, 74, 11, 104, 15, lean_cover("數學", "國民中學 · 第二冊"))
+    # 前面矮的一疊
+    z = 0
+    for dx, dy, w, d, h in [(10, 100, 96, 68, 10), (13, 102, 92, 65, 9)]:
+        book_flat(S, dx, dy, z, w, d, h)
+        z += h
+    pencil(S, 124, 122, 0, 62)
     S.save("svc-textbook.svg", "教科書印刷")
 
 
+def roll_stand(S, big=36):
+    S.box(-6, 6, 0, 52, 70, 14)
+    S.box(2, 8, 14, 6, 4, 58)
+    S.cylinder("y", 22, 52, 10, 72, big)
+    for r in (big * 0.75, big * 0.5):
+        S.ellipse("xz", 22, 52, 72, r, "h", fill=False)
+    S.ellipse("xz", 22, 52, 72, 7)
+    S.ellipse("xz", 22, 52, 72, 2.4, "f", fill=False)
+    S.box(36, 8, 14, 6, 4, 58)
+    S.path3([(22, 14, 88), (40, 14, 96), (60, 14, 104), (72, 14, 108), (72, 66, 108), (60, 66, 104), (40, 66, 96), (22, 66, 88)], "d", close=True, fill=True)
+    for yy in (27, 40, 53):
+        S.path3([(26, yy, 89.8), (40, yy, 96), (60, yy, 104), (70, yy, 107.2)], "h")
+
+
+def exhaust_box(S):
+    S.box(116, 16, 152, 54, 40, 34)
+    for i in range(6):
+        S.line((116 + 8 + i * 7, 56, 158), (116 + 8 + i * 7, 56, 180), "h")
+    S.cylinder("z", 132, 26, 186, 200, 7)
+
+
+def press_body(S):
+    x0, x1, Y = 72, 192, 80
+    S.box(x0, 0, 0, x1 - x0, Y, 152)
+    S.line((x0, Y, 6), (x1, Y, 6), "f")
+    S.poly([(122, Y, 10), (186, Y, 10), (186, Y, 146), (122, Y, 146)], "d", fill=False)
+    S.poly([(125, Y, 13), (183, Y, 13), (183, Y, 143), (125, Y, 143)], "h", fill=False)
+    for i, (a, b) in enumerate([(130, 160), (140, 178), (152, 186)]):
+        S.line((a, Y, 140), (b, Y, 60 - i * 12), "h")
+    S.line((126, Y, 76), (126, Y, 88), "d")
+    S.poly([(78, Y, 70), (116, Y, 70), (116, Y, 146), (78, Y, 146)], "f", fill=False)
+    S.box(80, Y, 100, 34, 5, 28)
+    S.poly([(83, Y + 5, 103), (111, Y + 5, 103), (111, Y + 5, 125), (83, Y + 5, 125)], "f", fill=False)
+    text_lines(S, "xz", Y + 5, 86, 120, [18, 22, 14, 20], -4, "h")
+    S.box(76, Y, 82, 38, 18, 3)
+    for i in range(6):
+        S.line((79 + i * 5.5, Y + 4, 85), (79 + i * 5.5, Y + 15, 85), "h")
+    S.ellipse("xz", 118, 112, Y, 2.6, "d")
+    S.poly([(78, Y, 12), (116, Y, 12), (116, Y, 62), (78, Y, 62)], "f", fill=False)
+    S.text("xz", Y, 97, -44, "DIGITAL", size=6, anchor="middle")
+    S.text("xz", Y, 97, -35, "PRESS", size=6, anchor="middle")
+    S.line((84, Y, 26), (110, Y, 26), "h")
+    S.cylinder("z", 82, 74, 152, 176, 3.6)
+    for zz in (160, 168):
+        S.path3(S.circle_pts("top", 82, 74, zz, 3.6, a0=-30, a1=150), "f")
+    S.line((x1, 4, 90), (x1, Y - 4, 90), "f")
+    for i in range(7):
+        S.line((x1, 12 + i * 8, 112), (x1, 12 + i * 8, 136), "h")
+
+
+def phenix(S):
+    px0, px1, py0, py1, ph = 192, 290, 4, 78, 86
+    a = math.radians(72)
+    L = py1 - py0
+    ly, lz = py0 + L * math.cos(a), ph + L * math.sin(a)
+    S.poly([(px0 + 2, py0, ph), (px1 - 2, py0, ph), (px1 - 2, ly, lz), (px0 + 2, ly, lz)])
+    S.poly([(px0 + 8, py0 + 2, ph + 6), (px1 - 8, py0 + 2, ph + 6), (px1 - 8, ly + 1.2, lz - 6), (px0 + 8, ly + 1.2, lz - 6)], "h", fill=False)
+    S.line(((px0 + px1) / 2, py0 + 1, ph + 4), ((px0 + px1) / 2, ly + 1, lz - 4), "h")
+    S.box(px0, py0, 0, px1 - px0, py1 - py0, ph, faces="tl")
+    S.line((px0 + 30, py0 + 6, ph), (px0 + 30, ly + 0.6, ph + 40), "f")
+    S.line((px1 - 30, py0 + 6, ph), (px1 - 30, ly + 0.6, ph + 40), "f")
+    S.line((px0, py1, 70), (px1, py1, 70), "d")
+    for u in (200, 212, 224):
+        S.ellipse("xz", u, 78, py1, 2.4, "f", fill=False)
+    S.poly([(240, py1, 72), (262, py1, 72), (262, py1, 82), (240, py1, 82)], "d", fill=False)
+    S.ellipse("xz", 276, 77, py1, 3.4, "d")
+    S.poly([(198, py1, 6), (240, py1, 6), (240, py1, 64), (198, py1, 64)], "f", fill=False)
+    S.poly([(242, py1, 6), (284, py1, 6), (284, py1, 64), (242, py1, 64)], "f", fill=False)
+    S.line((236, py1, 30), (236, py1, 40), "d")
+    S.line((246, py1, 30), (246, py1, 40), "d")
+    gy0, gy1, gz0, gz1 = py0 + 12, py1 - 12, 34, 64
+    S.poly([(px1, py0, 0), (px1, py1, 0), (px1, py1, ph), (px1, py0, ph)])
+    S.poly([(px1, gy0, gz0), (px1, gy1, gz0), (px1, gy1, gz1), (px1, gy0, gz1)], "d")
+    S.poly([(px1, gy0 + 2.5, gz0), (px1, gy1 - 2.5, gz0), (px1, gy1 - 2.5, gz1 - 2.5), (px1, gy0 + 2.5, gz1 - 2.5)], "h", fill=False)
+    # 出紙口裡看得到的一疊
+    for i in range(1, 6):
+        S.line((px1, gy0 + 5, gz0 + i * 2.2), (px1, gy1 - 5, gz0 + i * 2.2), "h")
+    cx0, cx1, cy0, cy1, ch = px1, px1 + 96, py0 + 6, py1 - 6, gz0
+    S.box(cx0, cy0, 0, cx1 - cx0, cy1 - cy0, ch)
+    S.poly([(cx0 + 8, cy1, 7), (cx1 - 8, cy1, 7), (cx1 - 8, cy1, ch - 8), (cx0 + 8, cy1, ch - 8)], "f", fill=False)
+    for i in range(1, 8):
+        yy = cy0 + i * (cy1 - cy0) / 8
+        S.line((cx0 + 3, yy, ch), (cx1 - 3, yy, ch), "h")
+    sheet_stack(S, cx0 + 34, gy0 + 4, ch, 44, gy1 - gy0 - 8, 9, gap=1.7)
+    return cx1
+
+
 def svc_digital():
-    S = Scene(400, 300, 1.12, 150, 70, mode="tile")
-    # 主機
-    S.box(0, 0, 0, 150, 72, 96)
-    Y, X = 72, 150
-    # 正面：上門、三個紙匣
-    S.poly([(8, Y, 44), (88, Y, 44), (88, Y, 90), (8, Y, 90)], "f", fill=False)
-    S.poly([(92, Y, 44), (142, Y, 44), (142, Y, 90), (92, Y, 90)], "f", fill=False)
-    for i in range(3):
-        z0 = 6 + i * 12.5
-        S.poly([(8, Y, z0), (142, Y, z0), (142, Y, z0 + 10.5), (8, Y, z0 + 10.5)], "f", fill=False)
-        S.line((62, Y, z0 + 7.5), (88, Y, z0 + 7.5), "d")
-    S.line((84, Y, 50), (84, Y, 64), "d")
-    for i in range(5):
-        S.line((96 + i * 3, Y, 80), (96 + i * 3, Y, 86), "h")
-    S.text("xz", Y, 14, -82, "DIGITAL PRESS", size=5.5)
-    # 側面散熱孔
-    for i in range(8):
-        S.line((X, 12 + i * 6, 70), (X, 12 + i * 6, 86), "h")
-    # 上方出紙槽與紙
-    S.box(20, 10, 96, 90, 50, 4)
-    sheet_stack(S, 30, 16, 100, 66, 38, 5)
-    # 觸控螢幕
-    S.box(124, 56, 96, 4, 4, 14)
-    S.poly([(112, 60, 110), (146, 60, 110), (146, 66, 126), (112, 66, 126)], "d")
-    S.poly([(115, 60.6, 112), (143, 60.6, 112), (143, 65.4, 124), (115, 65.4, 124)], "f", fill=False)
-    # 狀態燈
-    S.cylinder("z", 10, 8, 96, 116, 3.4)
-    for zz in (101, 106, 111):
-        S.path3(S.circle_pts("top", 10, 8, zz, 3.4, a0=-40, a1=140), "f")
-    # 右側出紙台與成品
-    S.box(150, 14, 44, 34, 44, 3)
-    S.poly([(184, 14, 47), (184, 58, 47), (192, 58, 52), (192, 14, 52)], "d")
-    sheet_stack(S, 154, 20, 47, 28, 32, 6)
-    # 前方兩本樣書
-    book_flat(S, 160, 92, 0, 46, 34, 6)
-    book_flat(S, 163, 94, 6, 40, 30, 5)
+    """倚樂的數位輪轉機整條線：紙捲 → 主機 → Phenix330 → 出紙台（與流程頁 proc_press 同一台）"""
+    S = Scene(400, 300, 0.98, 120, 176, mode="tile", alpha=18, beta=40, ys=0.8)
+    exhaust_box(S)
+    roll_stand(S)
+    press_body(S)
+    phenix(S)
     S.save("svc-digital.svg", "數位短版印刷")
 
 
