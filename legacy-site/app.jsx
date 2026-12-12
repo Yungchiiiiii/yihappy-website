@@ -352,16 +352,20 @@ const snap = (v, { min, max, step }) => {
 };
 
 // 依規格算出估價；特殊尺寸沒有牌價，回傳 null（另行報價）
+// 牌價乘上公開加成（pricing.js 的 markup），四捨五入到小數兩位
+const marked = (price, rate) => Math.round(price * (rate || 1) * 100 + 1e-6) / 100;
+const insidePrice = (kind, size, cls, tier) => marked(kind === "bw" ? PRICING.inside.bw[size][cls][tier] : PRICING.inside[kind][size][tier], PRICING.markup && PRICING.markup.inside);
+
 function estimate({ color, method, size, pages, colorPages, qty, paper, cover }) {
   if (!PRICING.inside.bw[size]) return null;
   const tier = PRICING.from.reduce((k, f, i) => (qty >= f ? i : k), 0);
   const cls = PRICING.papers.find((x) => x.id === paper).cls;
   // 混搭：彩色頁與黑白頁分開計價
   const cp = color === "color" ? pages : color === "bw" ? 0 : Math.min(colorPages, pages);
-  const bw = PRICING.inside.bw[size][cls][tier], col = PRICING.inside[method][size][tier];
+  const bw = insidePrice("bw", size, cls, tier), col = insidePrice(method, size, cls, tier);
   const inside = Math.round((cp * col + (pages - cp) * bw) * qty);
-  const coverRate = PRICING.covers.find((x) => x.id === cover).price[tier];
-  return { tier, inside, coverRate, cover: coverRate * qty, total: inside + coverRate * qty };
+  const coverRate = marked(PRICING.covers.find((x) => x.id === cover).price[tier], PRICING.markup && PRICING.markup.cover);
+  return { tier, inside, coverRate, cover: Math.round(coverRate * qty), total: inside + Math.round(coverRate * qty) };
 }
 
 // 數字欄位：可以直接打字、按 − ＋、或拉滑桿
@@ -453,7 +457,7 @@ function QuoteTool({ onInquire }) {
   const from = PRICING.from;
   const tierPrice = (i) => {
     if (!est) return "";
-    const p = PRICING.inside, bw = p.bw[size][paperOpt.cls][i], col = p[method][size][i];
+    const bw = insidePrice("bw", size, paperOpt.cls, i), col = insidePrice(method, size, paperOpt.cls, i);
     return mixed ? `彩 ${col}／黑 ${bw}` : `每面 ${hasColor ? col : bw} 元`;
   };
 
