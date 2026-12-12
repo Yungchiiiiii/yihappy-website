@@ -1,8 +1,8 @@
 const { useState, useEffect } = React;
 
-// 多頁：index.html 首頁、about.html 關於倚樂、process.html 服務流程，共用這份程式和 styles.css
+// 多頁：index.html 首頁（網址一律寫 /）、about.html 關於倚樂、process.html 服務流程，共用這份程式和 styles.css
 const PAGE = window.PAGE || "home";
-const HOME = PAGE === "home" ? "" : "index.html";
+const HOME = PAGE === "home" ? "" : "/";
 
 const PRODUCTS = [
   { id:"textbook",  en:"Textbook Printing",     zh:"教科書印刷",     num:"01",
@@ -810,7 +810,7 @@ function App() {
     <div>
       {/* NAV */}
       <nav className={"nav " + (scrolled ? "scrolled" : "")}>
-        <a className="brand" href={PAGE === "home" ? "#top" : "index.html"} aria-label="倚樂首頁">
+        <a className="brand" href={PAGE === "home" ? "#top" : "/"} aria-label="倚樂首頁">
           <div className="brand-mark brand-mark--nav">
             <img src="logo-new.png?v=pdf-logo-20260709" alt="倚樂" width="834" height="579" />
           </div>
@@ -937,8 +937,8 @@ function App() {
         <div className="container reveal">
           <p className="lead">從需求洽談到出貨，我們負責到底，一定找得到人。</p>
           <div className="about-actions">
-            <a href="index.html#contact" className="btn btn-primary">索取報價 <span className="arr">→</span></a>
-            <a href="index.html#products" className="btn btn-ghost">查看服務</a>
+            <a href="/#contact" className="btn btn-primary">索取報價 <span className="arr">→</span></a>
+            <a href="/#products" className="btn btn-ghost">查看服務</a>
           </div>
         </div>
       </section>
@@ -980,8 +980,8 @@ function App() {
               一條龍服務讓您能直接與印務、裝幀師傅溝通，交期掌握更快，也避免層層轉手帶來的延誤與誤差。
             </p>
             <div className="about-actions">
-              <a href="index.html#products" className="btn btn-primary">查看服務 <span className="arr">→</span></a>
-              <a href="index.html#contact" className="btn btn-ghost">聯絡我們</a>
+              <a href="/#products" className="btn btn-primary">查看服務 <span className="arr">→</span></a>
+              <a href="/#contact" className="btn btn-ghost">聯絡我們</a>
             </div>
           </div>
         </div>
@@ -993,7 +993,7 @@ function App() {
       <footer className="footer">
         <div className="container">
           <div className="footer-main">
-            <a className="footer-brand" href={HOME}>
+            <a className="footer-brand" href="/">
               <img className="footer-logo" src="logo-new.png?v=pdf-logo-20260709" alt="倚樂 CTP、依需印刷、數位直噴、平面設計" width="834" height="579" />
             </a>
             <address className="footer-info">
