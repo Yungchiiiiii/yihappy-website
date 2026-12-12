@@ -567,7 +567,13 @@ function QuoteTool({ onInquire }) {
 
 // ───────── 聯絡我們 ─────────
 const MAIL = "yihappy.dp@gmail.com";
-const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("新北市中和區中山路二段530號");
+// Google 地圖上的商家「倚樂數位印刷」（有評價、營業時間、導航），用 place id 指到同一家
+const PLACE_ID = "ChIJa6e3KiqoQjQRn_KmI7Mdiac";
+const PLACE_NAME = "倚樂數位印刷";
+const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(PLACE_NAME) + "&query_place_id=" + PLACE_ID;
+const ROUTE_URL = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(PLACE_NAME) + "&destination_place_id=" + PLACE_ID;
+// Google 地圖「分享 → 嵌入地圖」產生的網址：紅色圖釘直接標出店名
+const MAP_EMBED = "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1807.9!2d121.4856651!3d25.0050462!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3442a82a2ab7a76b%3A0xa7891db323a6f29f!2z5YCa5qiC5pW45L2N5Y2w5Yi3!5e0!3m2!1szh-TW!2stw!4v1797048890866!5m2!1szh-TW!2stw";
 
 // 現在是不是營業時間（台北時間，週一至週五 09:00–22:00）
 function openNow() {
@@ -646,19 +652,24 @@ function Contact({ spec, onClearSpec, services }) {
               <span className="k">地址</span>
               <span className="v">新北市中和區中山路二段 530 號 4 樓之一 <i className="ext">↗</i></span>
             </a>
+            <figure className="map-frame">
+              <iframe
+                loading="lazy"
+                title="倚樂企業位置地圖"
+                referrerPolicy="strict-origin-when-cross-origin"
+                src={MAP_EMBED}
+              ></iframe>
+              <figcaption>
+                <span>Google 地圖上搜尋「倚樂數位印刷」</span>
+                <a href={ROUTE_URL} target="_blank" rel="noopener">規劃路線 <i className="ext">↗</i></a>
+              </figcaption>
+            </figure>
             <div className="row">
               <span className="k">營業時間</span>
               <span className="v hours">
                 <span>週一至週五 09:00–22:00</span>
                 {open !== null && <small><i className={"status " + (open ? "on" : "")}></i>{open ? "現在營業中" : "目前休息中"}</small>}
               </span>
-            </div>
-            <div className="map-frame">
-              <iframe
-                loading="lazy"
-                title="倚樂企業位置地圖"
-                src="https://www.google.com/maps?q=新北市中和區中山路二段530號&output=embed"
-              ></iframe>
             </div>
             <p className="motto">急件加印、長期合作，或只是想問問怎麼印比較好，<br />都歡迎來電或留下需求。</p>
           </div>

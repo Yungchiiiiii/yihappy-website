@@ -467,8 +467,11 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .done-box .seal { width: 132px; height: 132px; flex-shrink: 0; border: 2px solid var(--accent); border-radius: 50%; outline: 1px solid var(--accent); outline-offset: -8px; color: var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transform: rotate(-9deg); }
 .done-box .seal b { font-size: 26px; font-weight: 600; letter-spacing: 0.14em; margin-right: -0.14em; padding: 3px 0; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
 .done-box .seal i { font-style: normal; font-size: 11px; letter-spacing: 0.22em; margin-right: -0.22em; }
-.map-frame { aspect-ratio: 16/9; overflow: hidden; background: var(--paper-2); margin-top: 28px; }
-.map-frame iframe { width: 100%; height: 100%; border: 0; }
+.map-frame { margin: 0; padding: 20px 0 22px; border-bottom: 1px solid var(--rule); }
+.map-frame iframe { display: block; width: 100%; aspect-ratio: 4/3; border: 0; background: var(--paper-2); }
+.map-frame figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; font-size: 13.5px; letter-spacing: 0.06em; color: var(--ink-soft); }
+.map-frame figcaption a { font-family: var(--serif-zh); font-size: 15px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 2px; white-space: nowrap; transition: color .2s ease; }
+.map-frame figcaption a:hover { color: var(--accent); }
 .contact :is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* 程式載入前（或沒有執行程式時）的純文字版 */
