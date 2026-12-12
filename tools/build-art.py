@@ -485,8 +485,8 @@ def svc_hardcover():
     """圓背精裝書直立一排，一本斜靠露出封面，前面平放一本（與教科書 C 款同一種排法）"""
     S = Scene(400, 300, 1.2, 150, 70, mode="tile")
     d, x = 64, 0
-    for t, H, sp in [(24, 100, "精裝"), (20, 94, "精裝"), (27, 104, "典藏"), (20, 94, "精裝"), (23, 98, "精裝")]:
-        book_round(S, x, t, d, H, sp)
+    for t, H in [(24, 100), (20, 94), (27, 104), (20, 94), (23, 98)]:
+        book_round(S, x, t, d, H)
         x += t
     lean_book(S, x + 25, 0, d, 15, 96, 14, lean_cover("精裝", "HARDCOVER"))
     # 前面平放一本，書籤帶垂出
@@ -495,7 +495,7 @@ def svc_hardcover():
         S.poly([(x + 11, y + 11, z), (x + w - 11, y + 11, z), (x + w - 11, y + d - 11, z), (x + 11, y + d - 11, z)], "h", fill=False)
         S.ellipse("top", x + w * 0.5, y + d * 0.4, z, 11, "f", fill=False)
         S.text("top", z, x + w * 0.5, y + d - 19, "HARDCOVER", size=6, anchor="middle")
-    book_flat(S, 4, 88, 0, 100, 70, 13, "精裝", cover)
+    book_flat(S, 4, 88, 0, 100, 70, 13, None, cover)
     S.poly([(84, 158, 1), (88, 158, 1), (88, 158, -13), (86, 158, -10), (84, 158, -13)], "d")
     S.save("svc-hardcover.svg", "精裝平裝書籍")
 
@@ -519,7 +519,7 @@ def svc_corporate():
         def at(t, zz):
             return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, zz)
         if i == 0:
-            S.path3([at(0.2, 58), at(0.8, 58), at(0.8, 70), at(0.2, 70)], "f", close=True)
+            S.path3([at(0.2, 50), at(0.8, 50), at(0.8, 60), at(0.2, 60)], "f", close=True)
         for j, (a, b) in enumerate([(0.15, 0.85), (0.15, 0.7), (0.15, 0.8), (0.15, 0.6)]):
             zz = (46 if i == 0 else 66) - j * 7
             S.path3([at(a, zz), at(b, zz)], "h")
