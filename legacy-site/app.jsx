@@ -1048,11 +1048,11 @@ function App() {
               <div className="sheet">
                 <div className="about-figure">
                   <div className="stripes"></div>
-                  <div className="stack"><div></div><div></div><div></div><div></div><div></div></div>
+                  <div className="pile"><i></i><i></i><i></i><i></i><i></i><i></i></div>
                 </div>
               </div>
             </div>
-            <figcaption><span>Fig. 02 — <b>用紙堆疊</b></span><span>Paper stack</span></figcaption>
+            <figcaption><span></span><span>Paper pile</span></figcaption>
           </figure>
           <div className="about-body reveal">
             <p className="lead">
