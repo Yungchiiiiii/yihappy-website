@@ -573,17 +573,29 @@ function ProcessJourney() {
       return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), a[2] * Math.pow(b[2] / a[2], u)];
     }
 
-    let p = 0, camKey = "", lastT = 0, raf = 0, running = false, idle = 0, cueOn = false;
+    let C = null, p = 0, v = 0, camKey = "", lastT = 0, raf = 0, running = false, idle = 0, cueOn = false;
+    // 播放方式：捲動只決定「要播到哪一景」，播放本身用固定速度，每一景完整播 HJ_SEC 秒（像影片一樣），
+    // 不會因為滑得快慢不同而忽快忽慢或抖動。每一景播到全景（下一次換場前）才停；起步、停下都有緩衝。
+    const REST = (i) => i - 0.22 + 0.94;                     // 第 i 景播完、停在全景的位置
+    const goalOf = (t) => {
+      if (t >= N - 0.001) return N;
+      for (let i = 0; i < N; i++) if (t <= REST(i) + 0.001) return i === N - 1 ? N : REST(i);
+      return N;
+    };
     function frame() {
       const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
       const t = targetP();
-      if (reduce) p = t;
+      let goal = t;
+      if (reduce) p = goal = t;
       else {
-        // 跟著捲動走，但有最高速度：往下最快約 3.8 秒一景（window.HJ_SEC 可以在預覽頁試別的秒數）（景內的推近、換場才不會太急），往回可以快一點
-        const want = (t - p) * Math.min(1, dt * 7), cap = dt / (t > p ? (window.HJ_SEC || 3.8) : 1.2);
-        p += clamp(want, -cap, cap);
-        if (Math.abs(t - p) < 0.0004) p = t;
+        goal = t > p ? goalOf(t) : t;                        // 往前：播完整景；往回：跟著捲動退回
+        const sec = window.HJ_SEC || 4, vmax = goal >= p ? 1 / sec : 1 / 1.1, acc = vmax / 0.45;
+        const d = goal - p, dir = Math.sign(d);
+        const want = dir * Math.min(vmax, Math.sqrt(2 * acc * Math.abs(d)));   // 快到終點時自然減速
+        v += clamp(want - v, -acc * dt, acc * dt);
+        p += v * dt;
+        if ((dir > 0 && p >= goal) || (dir < 0 && p <= goal) || Math.abs(d) < 0.0005) { p = goal; v = 0; }
       }
       for (let i = 0; i < N; i++) {
         const r = Math.round(rawOf(i, p) * 5000) / 5000;
@@ -591,10 +603,16 @@ function ProcessJourney() {
         const on = p >= i - 0.1 && (i === N - 1 || p < i + 0.76);
         if (on !== textOn[i]) { textOn[i] = on; texts[i].classList.toggle("on", on); }
       }
-      const [x, y, s] = camOf(p), z = L.k * s;
+      // 鏡頭再加一層「阻尼」：位置和倍率都柔柔地追上目標，景內較急的推拉也不會一下子彈過去
+      const [tx, ty, ts] = camOf(p);
+      if (!C || reduce) C = [tx, ty, Math.log(ts)];
+      else { const f = 1 - Math.exp(-dt / 0.22); C[0] += (tx - C[0]) * f; C[1] += (ty - C[1]) * f; C[2] += (Math.log(ts) - C[2]) * f; }
+      const settling = Math.abs(tx - C[0]) + Math.abs(ty - C[1]) > 0.05 || Math.abs(Math.log(ts) - C[2]) > 0.0005;
+      if (!settling) C = [tx, ty, Math.log(ts)];
+      const x = C[0], y = C[1], z = L.k * Math.exp(C[2]);
       const key = `translate(${(L.ax - x * z).toFixed(2)} ${(L.ay - y * z).toFixed(2)}) scale(${z.toFixed(4)})`;
       if (key !== camKey) { camKey = key; camG.setAttribute("transform", key); }
-      return p !== t;
+      return p !== goal || v !== 0 || settling;
     }
     const tick = () => { if (frame()) raf = requestAnimationFrame(tick); else { running = false; armCue(700); } };
     const kick = () => { if (!running && L) { running = true; lastT = performance.now(); raf = requestAnimationFrame(tick); } };
@@ -622,6 +640,7 @@ function ProcessJourney() {
     const relayout = () => { layout(); camKey = ""; kick(); };
     layout();
     p = targetP();
+    C = null;
     frame();
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("wheel", onWheel, { passive: false });
