@@ -571,4 +571,13 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 /* 關於分頁 */
 .about-page { padding-top: clamp(150px, 14vw, 210px); }
 .about-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 40px; }
+/* 手機：插圖縮小置中、文字留多一點呼吸空間 */
+@media (max-width: 700px) {
+  .about-page .about-grid { gap: 64px; }
+  .about-page .about-print { width: 80%; justify-self: center; }
+  .about-page .about-body .lead { font-size: 23px; line-height: 1.6; margin-bottom: 32px; }
+  .about-page .about-body p:not(.lead) { font-size: 16px; line-height: 2.05; letter-spacing: 0.02em; }
+  .about-page .about-body p + p { margin-top: 28px; }
+  .about-page .about-actions { margin-top: 48px; }
+}
 .nav-links a.active::after { transform: scaleX(1); }
