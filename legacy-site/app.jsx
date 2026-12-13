@@ -580,8 +580,8 @@ function ProcessJourney() {
       const t = targetP();
       if (reduce) p = t;
       else {
-        // 跟著捲動走，但有最高速度：往下最快約 6.4 秒一景（景內的推近、換場才不會太急），往回可以快一點
-        const want = (t - p) * Math.min(1, dt * 7), cap = dt / (t > p ? 6.4 : 1.6);
+        // 跟著捲動走，但有最高速度：往下最快約 5.2 秒一景（景內的推近、換場才不會太急），往回可以快一點
+        const want = (t - p) * Math.min(1, dt * 7), cap = dt / (t > p ? 5.2 : 1.4);
         p += clamp(want, -cap, cap);
         if (Math.abs(t - p) < 0.0004) p = t;
       }
