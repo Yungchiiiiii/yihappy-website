@@ -210,10 +210,15 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .about-body p:not(.lead) { max-width: 34em; line-height: 1.9; }
 .about-figure { aspect-ratio: 3/4; background: var(--paper-2); position: relative; overflow: hidden; }
 .about-figure .stripes { position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, rgba(28,26,23,0.04) 0 1px, transparent 1px 12px); }
-.about-figure .stack { position: absolute; inset: 18% 14% 18% 14%; display: grid; grid-template-rows: repeat(5, 1fr); gap: 4px; }
-.about-figure .stack div { background: var(--ink); opacity: 0.85; }
-.about-figure .stack div:nth-child(2) { background: var(--accent); opacity: 0.95; }
-.about-figure .stack div:nth-child(4) { background: var(--ink-soft); }
+/* 手疊紙堆：六張略歪、錯開的紙 */
+.about-figure .pile { position: absolute; inset: 0; }
+.about-figure .pile i { position: absolute; display: block; height: 9.2%; background: var(--ink); opacity: 0.85; box-shadow: 0 6px 10px -8px rgba(28,26,23,0.5); }
+.about-figure .pile i:nth-child(1) { left: 14%; width: 72%; top: 20%;   transform: rotate(-1.2deg); }
+.about-figure .pile i:nth-child(2) { left: 23%; width: 66%; top: 30.2%; transform: rotate(0.8deg); background: var(--accent); opacity: 0.95; }
+.about-figure .pile i:nth-child(3) { left: 10%; width: 74%; top: 40.4%; transform: rotate(-0.4deg); }
+.about-figure .pile i:nth-child(4) { left: 27%; width: 62%; top: 50.6%; transform: rotate(1.6deg); background: var(--ink-soft); }
+.about-figure .pile i:nth-child(5) { left: 17%; width: 70%; top: 60.8%; transform: rotate(-0.9deg); }
+.about-figure .pile i:nth-child(6) { left: 10%; width: 76%; top: 71%;   transform: rotate(0.3deg); }
 .loop-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .product-card .thumb .loop-video { transition: transform .6s cubic-bezier(.6,.1,.2,1); }
 .product-card:hover .thumb .loop-video { transform: scale(1.04); }
@@ -566,4 +571,13 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 /* 關於分頁 */
 .about-page { padding-top: clamp(150px, 14vw, 210px); }
 .about-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 40px; }
+/* 手機：插圖縮小置中、文字留多一點呼吸空間 */
+@media (max-width: 700px) {
+  .about-page .about-grid { gap: 64px; }
+  .about-page .about-print { width: 80%; justify-self: center; }
+  .about-page .about-body .lead { font-size: 23px; line-height: 1.6; margin-bottom: 32px; }
+  .about-page .about-body p:not(.lead) { font-size: 16px; line-height: 2.05; letter-spacing: 0.02em; }
+  .about-page .about-body p + p { margin-top: 28px; }
+  .about-page .about-actions { margin-top: 48px; }
+}
 .nav-links a.active::after { transform: scaleX(1); }
