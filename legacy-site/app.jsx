@@ -445,13 +445,36 @@ function ProcessScroller() {
     }
     const tick = () => { if (frame()) raf = requestAnimationFrame(tick); else running = false; };
     const kick = () => { if (!running) { running = true; raf = requestAnimationFrame(tick); } };
-    const onScroll = () => { kick(); setCue(false); armCue(1300); };
+    // 動畫還沒播完就不讓畫面滑過這一步（滑再快也不會漏看）；播放速度固定不變
+    let touchY = 0;
+    const holdAt = () => {
+      if (style === "classic" || reduce || !G) return -1;
+      const i = shown.findIndex((v) => v < 1);
+      return i < 0 ? -1 : G.steps[i].top - G.steps[i].Te;
+    };
+    const push = (e) => { if (e.cancelable) e.preventDefault(); kick(); };
+    const onWheel = (e) => { const lim = holdAt(); if (lim >= 0 && e.deltaY > 0 && scrollY >= lim - 1) push(e); };
+    const onTouchStart = (e) => { touchY = e.touches[0].clientY; };
+    const onTouchMove = (e) => {
+      const y = e.touches[0].clientY, down = touchY - y > 0;
+      touchY = y;
+      const lim = holdAt();
+      if (lim >= 0 && down && scrollY >= lim - 1) push(e);
+    };
+    const onScroll = () => {
+      const lim = holdAt();
+      if (lim >= 0 && scrollY > lim + 1) scrollTo({ top: lim, behavior: "instant" }); // 慣性、鍵盤、捲軸拖過頭時拉回來
+      kick(); setCue(false); armCue(1300);
+    };
     const relayout = () => { wide = innerWidth > 980; measure(); railKey = ""; kick(); };
     measure();
     setStyle(window.HP_STYLE);
     for (let i = 0; i < N; i++) shown[i] = targetOf(i, scrollY);
     frame();
     addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("wheel", onWheel, { passive: false });
+    addEventListener("touchstart", onTouchStart, { passive: true });
+    addEventListener("touchmove", onTouchMove, { passive: false });
     addEventListener("resize", relayout);
     // 插圖載入、字型換好後高度會變，重新量一次
     const ro = new ResizeObserver(relayout);
@@ -464,6 +487,7 @@ function ProcessScroller() {
     return () => {
       cancelAnimationFrame(raf); clearTimeout(idle); ro.disconnect();
       removeEventListener("scroll", onScroll); removeEventListener("resize", relayout);
+      removeEventListener("wheel", onWheel); removeEventListener("touchstart", onTouchStart); removeEventListener("touchmove", onTouchMove);
       cue.removeEventListener("click", nextStep);
     };
   }, []);
