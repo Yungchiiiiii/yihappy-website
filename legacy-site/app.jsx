@@ -528,7 +528,7 @@ function ProcessScroller() {
 
 // 一鏡到底（HP_STYLE = "journey"）：五個場景排在同一個大畫面上，畫面固定不動，往下捲動帶著鏡頭一路走過去
 // 沒有時間軸線和步驟數字；鏡頭有最高速度，滑再快也是順順地播過去，不會跳過
-const HJ_STEP = [830, 376];  // 場景之間在大畫面上的距離（沿著等角投影的地面方向往右下排）
+const HJ_STEP = [0, 640];  // 場景之間在大畫面上的距離：直向往下排，鏡頭移動的方向和手指滑的方向一致
 const HJ_FX = { mark: true };
 function ProcessJourney() {
   const wrap = React.useRef(null);
