@@ -291,20 +291,9 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .modal .specs .v { font-size: 14px; color: var(--ink); }
 .modal .modal-close { position: absolute; top: 16px; right: 16px; background: var(--paper); color: var(--ink); width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--rule); cursor: pointer; font-size: 16px; z-index: 2; }
 
-/* Process：直向排列，每一步捲進畫面時畫出線稿 */
+/* Process：一鏡到底，捲動帶著鏡頭走過五個線稿場景（ProcessJourney） */
 .process { padding-bottom: 0; }
 .process .section-head { margin-bottom: 0; }
-.hp { position: relative; --rail: clamp(64px, 6vw, 104px); padding: clamp(24px, 5vh, 64px) 0 clamp(40px, 8vh, 96px); }
-.hp-step { padding: clamp(36px, 6vh, 80px) 0 clamp(36px, 6vh, 80px) var(--rail); }
-/* 畫圖的時候整步停在畫面中間偏下，捲完停留的距離（.hp-hold）才往上離開 */
-.hp-pin { position: sticky; top: max(130px, 17vh); display: grid; grid-template-columns: minmax(240px, 0.62fr) 1.6fr; gap: clamp(32px, 4vw, 72px); align-items: start; }
-.hp-hold { height: 100vh; height: 100svh; }
-@media (max-height: 560px) { .hp-pin { position: static; } .hp-hold { height: 0; } }
-.hp-rail { position: absolute; left: 10px; top: 0; width: 1px; background: var(--rule); will-change: transform; }
-.hp-rail i { position: absolute; inset: 0; background: var(--ink); transform: scaleY(0); transform-origin: top; will-change: transform; }
-.hp-text { position: relative; }
-.hp-dot { position: absolute; left: calc(-1 * var(--rail) + 3px); top: calc(clamp(64px, 6vw, 104px) * 0.5 - 8px); width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--ink-mute); background: var(--paper); transition: background .35s ease, border-color .35s ease, transform .35s ease; }
-.hp-dot.on { background: var(--ink); border-color: var(--ink); transform: scale(1.15); }
 .hp-cue { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 30; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; box-shadow: 0 6px 22px rgba(28,26,23,0.14); opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity .45s ease, transform .45s ease; }
 .hp-cue.show { opacity: 1; transform: none; pointer-events: auto; }
 .hp-cue:not(.show) svg, .hp-cue:not(.show)::after { animation-play-state: paused; }
@@ -313,10 +302,6 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 @keyframes hp-nudge { 0%, 100% { transform: translateY(-4px); opacity: .55; } 50% { transform: translateY(5px); opacity: 1; } }
 @keyframes hp-ring { 0% { transform: scale(1); opacity: .5; } 100% { transform: scale(1.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hp-cue svg, .hp-cue::after { animation: none; } }
-.hp-text .num { font-family: var(--font-display); font-size: clamp(64px, 6vw, 104px); line-height: 1; color: var(--ink-mute); }
-.hp-text h3 { font-family: var(--font-han-display); font-size: clamp(24px, 2vw, 32px); letter-spacing: 0.04em; margin-top: 18px; font-weight: 500; }
-.hp-text .en { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-mute); margin-top: 10px; }
-.hp-text p { font-size: 16px; color: var(--ink-soft); line-height: 1.75; margin-top: 20px; max-width: 26em; }
 .hp-art { width: 100%; max-height: 64vh; display: grid; place-items: center; will-change: transform; }
 .hp-art svg { width: 100%; height: auto; max-height: 64vh; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
 /* 線的粗細分三層：外輪廓最粗、面與面的折線中等、細節最細 */
@@ -333,6 +318,37 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .hp-art .pile { opacity: 0; }
 .hp-art .pl { stroke-width: .7px; }
 .hp-art .tape { stroke-width: 4px; stroke-opacity: .8; opacity: 0; }
+.hp-key { font-style: normal; }
+.hp-art .hp-ring { stroke: var(--accent); stroke-width: 2.2px; fill: none; }
+.hp-art .ck { transition: stroke .5s ease; }
+/* 一鏡到底（.hj）：畫面固定，捲動決定播到哪一景，每一景固定播 4 秒；每一景的捲動距離是 150vh */
+.hj { position: relative; height: calc(5 * 150vh + 100vh); height: calc(5 * 150svh + 100svh); }
+.hj-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.hj-world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hj .hj-scene svg { width: 640px; height: 400px; max-height: none; }
+.hj-stage::before { content: ""; position: absolute; z-index: 1; pointer-events: none; top: 0; bottom: 0; left: 0; width: 46%; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.09  0 0 0 0 0.07  0 0 0 0.033 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), var(--paper); -webkit-mask-image: linear-gradient(to right, #000 58%, transparent); mask-image: linear-gradient(to right, #000 58%, transparent); }
+.hj-texts { position: absolute; z-index: 2; left: max(var(--pad-x), calc((100vw - var(--maxw)) / 2 + var(--pad-x))); top: 50%; width: min(30vw, 420px); }
+.hj-text { position: absolute; left: 0; top: 0; width: 100%; transform: translateY(-50%); pointer-events: none; }
+.hj-text h3 { font-family: var(--font-han-display); font-size: clamp(28px, 2.5vw, 40px); letter-spacing: 0.04em; font-weight: 500; }
+.hj-text .en { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-mute); margin-top: 12px; }
+.hj-text p { font-size: 16px; color: var(--ink-soft); line-height: 1.75; margin-top: 22px; max-width: 26em; }
+.hj-text > * { opacity: 0; transform: translateY(20px); transition: opacity .45s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+.hj-text.on > * { opacity: 1; transform: none; transition: opacity .8s ease, transform 1s cubic-bezier(.2,.7,.2,1); }
+.hj-text.on > .en { transition-delay: .09s; }
+.hj-text.on > p { transition-delay: .18s; }
+.hj .hp-key { background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 100% / 0% 1.5px; padding-bottom: 3px; transition: background-size .9s cubic-bezier(.3,.7,.2,1); }
+.hj .hj-text.mk .hp-key { background-size: 100% 1.5px; color: var(--ink); }
+.hj [data-role="stamp"] .b { stroke: var(--accent); }
+.hj .hp-art [data-role="stamp"] .tx { fill: var(--accent); }
+.hj .hj-scene.mk .ck { stroke: var(--accent); }
+@media (max-width: 980px) {
+  .hj-stage::before { width: 100%; height: 46%; bottom: auto; -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent); mask-image: linear-gradient(to bottom, #000 74%, transparent); }
+  .hj-texts { left: var(--pad-x); right: var(--pad-x); width: auto; top: 112px; }
+  .hj-text { transform: none; }
+  .hj-text h3 { font-size: 26px; }
+  .hj-text .en { margin-top: 8px; }
+  .hj-text p { margin-top: 12px; }
+}
 .about-body .lead { font-family: var(--font-display); font-size: clamp(28px, 2.4vw, 38px); line-height: 1.45; color: var(--ink); font-weight: 400; margin-bottom: 36px; }
 
 /* Quote tool */
@@ -502,16 +518,8 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
   .qt-slip { position: static; margin: 22px; }
   .hero-grid, .section-head, .about-grid, .talk { grid-template-columns: 1fr; gap: 40px; }
   .product-grid { grid-template-columns: 1fr 1fr; }
-  .hp { --rail: 40px; padding-top: 0; }
-  .hp-step { padding-top: clamp(24px, 4vh, 44px); padding-bottom: clamp(24px, 4vh, 44px); }
-  .hp-pin { grid-template-columns: 1fr; gap: 20px; top: 104px; }
-  .hp-hold { height: 110vh; height: 110svh; }
   .hp-art { max-height: 46vh; }
   .hp-art svg { max-height: 46vh; }
-  .hp-text .num { font-size: 52px; }
-  .hp-dot { top: 18px; }
-  .hp-text h3 { margin-top: 8px; }
-  .hp-text p { font-size: 16px; margin-top: 12px; }
   .modal { grid-template-columns: 1fr; }
   .hero-meta { grid-template-columns: 1fr 1fr; }
 }
@@ -531,7 +539,6 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
   .nav.scrolled .brand-mark--nav { height: clamp(52px, 14vw, 60px); }
   .product-grid { grid-template-columns: 1fr; }
   .hero-meta { grid-template-columns: 1fr; }
-  .hp { --rail: 30px; }
   .hp-art svg { stroke-width: 2px; }
   .hp-art .o, .hp-art .b { stroke-width: 3.5px; }
   .hp-art .f { stroke-width: 1.1px; }

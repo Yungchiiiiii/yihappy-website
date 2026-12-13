@@ -23,11 +23,11 @@ const PRODUCTS = [
 ];
 
 const PROCESS = [
-  { num:"01", zh:"需求洽談", en:"Brief",      desc:"電話或來訪皆可。我們會深入了解專案規格、數量、預算與期程。" },
-  { num:"02", zh:"打樣校色", en:"Proofing",   desc:"提供實體樣書與校色印樣，色彩、紙張、裝幀逐一確認。" },
-  { num:"03", zh:"正式印製", en:"Production", desc:"資深印務監控每一道工序，確保色彩一致與裝幀精準度。" },
-  { num:"04", zh:"品檢包裝", en:"QC & Pack",  desc:"出貨前逐冊檢驗，客製包裝可選。" },
-  { num:"05", zh:"出貨配送", en:"Delivery",   desc:"全台配送、海外物流皆可協助。出貨前確認交期，全力如期完成。" }
+  { num:"01", zh:"需求洽談", en:"Brief",      desc:"電話或來訪皆可。我們會深入了解專案規格、數量、預算與期程。", key:"規格、數量、預算與期程" },
+  { num:"02", zh:"打樣校色", en:"Proofing",   desc:"提供實體樣書與校色印樣，色彩、紙張、裝幀逐一確認。", key:"逐一確認" },
+  { num:"03", zh:"正式印製", en:"Production", desc:"資深印務監控每一道工序，確保色彩一致與裝幀精準度。", key:"每一道工序" },
+  { num:"04", zh:"品檢包裝", en:"QC & Pack",  desc:"出貨前逐冊檢驗，客製包裝可選。", key:"逐冊檢驗" },
+  { num:"05", zh:"出貨配送", en:"Delivery",   desc:"全台配送、海外物流皆可協助。出貨前確認交期，全力如期完成。", key:"如期完成" }
 ];
 
 
@@ -55,279 +55,364 @@ function LoopVideo({ name }) {
   );
 }
 
-// 流程：直向排列，每一步捲進畫面時就把線稿畫出來（米白底、黑線）
-// .d 會依序被「畫」出來；data-role 的部件在畫完後跟著捲動動起來
-// 左邊的時間軸線會跟著往下長，底部的箭頭在停下來時提示「下面還有」
-function ProcessScroller() {
+// 鏡頭路徑：每一步一串關鍵影格 [進度, 看向 x, 看向 y, 倍率, 緩動]；座標是插圖 viewBox（640×400）
+const HP_CAM = [
+  [[0, 350, 225, 1.22], [0.46, 320, 200, 1, "out"], [0.5, 320, 200, 1], [0.6, 350, 262, 1.95], [0.66, 354, 260, 2.02, "lin"], [0.75, 545, 96, 1.7], [0.87, 548, 94, 1.76, "lin"], [0.97, 320, 200, 1], [1, 320, 200, 1]],
+  [[0, 300, 225, 1.22], [0.46, 320, 200, 1, "out"], [0.5, 320, 200, 1], [0.59, 228, 284, 2.05], [0.82, 282, 308, 2.05, "lin"], [0.9, 330, 196, 1], [1, 330, 196, 1]],
+  [[0, 280, 215, 1.22], [0.42, 320, 200, 1, "out"], [0.46, 320, 200, 1], [0.57, 432, 262, 1.9], [0.75, 436, 264, 1.96, "lin"], [0.9, 476, 274, 1.9], [0.99, 320, 200, 1], [1, 320, 200, 1]],
+  [[0, 300, 215, 1.22], [0.38, 320, 200, 1, "out"], [0.4, 320, 200, 1], [0.47, 215, 128, 1.7], [0.52, 222, 112, 1.7], [0.615, 440, 170, 1.6], [0.7, 455, 215, 1.7], [0.9, 455, 204, 1.8, "lin"], [0.99, 320, 200, 1], [1, 320, 200, 1]],
+  [[0, 300, 205, 1.22], [0.46, 320, 200, 1, "out"], [0.5, 320, 200, 1], [0.58, 208, 166, 1.75], [0.86, 276, 190, 1.6, "lin"], [0.97, 320, 200, 1], [1, 320, 200, 1]],
+];
+// 重點：紅色圈起來的位置（橢圓中心、半徑、傾斜角）和出現的時間點
+const HP_MARK = [
+  { x: 349, y: 265, rx: 66, ry: 30, rot: 27, t: 0.6 },
+  { t: 0.91 },
+  { t: 0.8 },
+  { x: 94, y: 208, rx: 46, ry: 19, rot: 26, t: 0.42 },
+  { t: 0.9 },
+];
+
+// 流程動畫共用的小工具
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const seg = (v, a, b) => clamp((v - a) / (b - a));
+const ease = (t) => t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+const eio = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // 慢進慢出
+const eout = (t) => 1 - Math.pow(1 - t, 3);                                      // 快進慢停
+const camAt = (track, t) => {
+  for (let j = 1; j < track.length; j++) {
+    const a = track[j - 1], b = track[j];
+    if (t <= b[0]) {
+      let u = clamp((t - a[0]) / (b[0] - a[0]));
+      u = b[4] === "lin" ? u : b[4] === "out" ? eout(u) : eio(u);
+      return [lerp(a[1], b[1], u), lerp(a[2], b[2], u), a[3] * Math.pow(b[3] / a[3], u)];
+    }
+  }
+  const z = track[track.length - 1];
+  return [z[1], z[2], z[3]];
+};
+
+
+// 插圖是 media/art/proc-N.svg（由 build.py 產生），載入後直接放進頁面才能逐筆畫線
+function hpMount(box, svgText, i) {
+  box.innerHTML = svgText.replace(/<style>[\s\S]*?<\/style>/, "");
+  const svg = box.querySelector("svg");
+  // 整張圖包進一個群組當「鏡頭」，推近拉遠只動這一層
+  const NS = "http://www.w3.org/2000/svg";
+  const cam = document.createElementNS(NS, "g");
+  cam.setAttribute("class", "hp-cam");
+  while (svg.firstChild) cam.appendChild(svg.firstChild);
+  svg.appendChild(cam);
+  // 重點用的紅圈：像麥克筆手畫的一圈，頭尾稍微交疊
+  let ring = null;
+  const M = HP_MARK[i];
+  if (M && M.rx) {
+    const c = Math.cos(M.rot * Math.PI / 180), sn = Math.sin(M.rot * Math.PI / 180);
+    let d = "";
+    for (let k = 0; k <= 56; k++) {
+      const u = k / 56, th = (-205 + u * 392) * Math.PI / 180, g = 1 + 0.07 * u;
+      const ex = Math.cos(th) * M.rx * g, ey = Math.sin(th) * M.ry * g;
+      d += `${k ? "L" : "M"}${(M.x + ex * c - ey * sn).toFixed(1)} ${(M.y + ex * sn + ey * c).toFixed(1)}`;
+    }
+    ring = document.createElementNS(NS, "path");
+    ring.setAttribute("class", "hp-ring");
+    ring.setAttribute("d", d);
+    ring.setAttribute("pathLength", "1");
+    ring.style.strokeDasharray = "1 1";
+    ring.style.visibility = "hidden";
+    cam.appendChild(ring);
+  }
+  const q = (r) => svg.querySelector(`[data-role="${r}"]`);
+  // 要放進箱子的書：排在箱子後壁之後、前壁之前
+  if (q("book") && q("boxfront")) q("boxfront").parentNode.insertBefore(q("book"), q("boxfront"));
+  const lines = [...svg.querySelectorAll(".d, .f, .h")];
+  lines.forEach((el) => { el.setAttribute("pathLength", "1"); el.style.strokeDasharray = "1 1"; });
+  // 有底色的形狀（擋住後方線條用）跟著線條一起出現，還沒畫之前不要先看到一塊塊底色
+  const filled = lines.filter((el) => { const f = el.getAttribute("fill"); return f && f !== "none"; });
+  const vec = (el, a = "x", b = "y") => el ? [+el.dataset[a], +el.dataset[b]] : [0, 0];
+  const pair = (v) => (v || "0,0").split(",").map(Number);
+  const axes = q("axes");
+  return {
+    cam, camKey: "", ring, ringP: -1,
+    lines, q, filled: new Set(filled), last: new Float32Array(lines.length).fill(-1), lastText: -1,
+    texts: [...svg.querySelectorAll(".tx")].filter((t) => !t.closest('[data-role="stamp"]')),
+    swatches: [...svg.querySelectorAll(".sw")],
+    dots: [...svg.querySelectorAll(".dot")],
+    sheets: [...svg.querySelectorAll(".sheet")],
+    piles: [...svg.querySelectorAll(".pile")],
+    dir: vec(q("dir")), truckDir: vec(q("truck")),
+    ax: axes ? pair(axes.dataset.ax) : null, ay: axes && axes.dataset.ay ? pair(axes.dataset.ay) : [0, 0], az: axes ? pair(axes.dataset.az) : null,
+    wheels: [...svg.querySelectorAll('[data-role="wheelspin"]')],
+    stack: axes && axes.dataset.stack ? axes.dataset.stack.split(",").map(Number) : null,
+    o: axes && axes.dataset.o ? pair(axes.dataset.o) : null,
+    flaps: [...svg.querySelectorAll('[data-role^="flap"]')].map((el) => ({ el, frames: JSON.parse(el.dataset.frames), t0: +el.dataset.t0, t1: +el.dataset.t1 })),
+  };
+}
+
+function hpAnimate(P, i, dp, FX, nu, pin) {
+  if (!P) return;
+  const raw = dp;               // 整步的進度
+  if (nu) dp = Math.min(1, dp / 0.9); // 新風格：原本的動作在前 90% 演完，最後留一段給鏡頭拉遠收尾
+  const n = P.lines.length;
+  const local = dp / 0.72;
+  const last = P.last;
+  for (let k = 0; k < n; k++) {
+    let a = clamp((local - (k / n) * 0.7) / 0.3);
+    if (nu) a = eio(a); // 每一筆起筆、收筆都放慢
+    a = Math.round(a * 1000) / 1000;
+    if (a === last[k]) continue; // 沒變的線不碰，省下手機重畫的成本
+    const el = P.lines[k];
+    if (last[k] < 0 || (a > 0) !== (last[k] > 0)) el.style.visibility = a > 0 ? "" : "hidden"; // 還沒開始畫的線藏起來，不然圓角線頭會先露出一個黑點
+    el.style.strokeDashoffset = 1 - a;
+    if (P.filled.has(el)) el.style.fillOpacity = a;
+    last[k] = a;
+  }
+  const to = Math.round(seg(local, 0.55, 0.85) * 100) / 100;
+  if (to !== P.lastText) { P.lastText = to; P.texts.forEach((t) => (t.style.opacity = to)); }
+  const m = seg(dp, 0.62, 1); // 畫完之後的動作
+  if (i === 0) {
+    P.dots.forEach((d, k) => (d.style.opacity = seg(dp, 0.74 + k * 0.07, 0.82 + k * 0.07)));
+  } else if (i === 1) {
+    P.swatches.forEach((s) => (s.style.fillOpacity = seg(local, 0.7, 0.95) * (+s.dataset.k * 0.14 + 0.04)));
+    // 放大鏡像滑鼠一樣一格一格滑過色階，每格停一下
+    const steps = 6, st = m * steps, k = Math.min(steps - 1, Math.floor(st));
+    const d = ((m >= 1 ? steps : k + ease(seg(st - k, 0, 0.6)))) / steps * 84;
+    P.q("loupe").setAttribute("transform", `translate(${P.dir[0] * d} ${P.dir[1] * d})`);
+    const stamp = P.q("stamp");
+    if (nu) {
+      // 印章：鏡頭拉遠之後才「蓋」下來，由大縮到定位
+      const sp = seg(raw, 0.91, 0.98), sc = lerp(1.55, 1, eout(sp));
+      stamp.setAttribute("opacity", seg(sp, 0, 0.3));
+      stamp.setAttribute("transform", `translate(${552 * (1 - sc)} ${60 * (1 - sc)}) scale(${sc})`);
+    } else {
+      stamp.setAttribute("opacity", seg(dp, 0.92, 0.99));
+      stamp.removeAttribute("transform");
+    }
+  } else if (i === 2) {
+    const sp = P.q("spin");
+    sp.setAttribute("transform", `rotate(${-dp * 720} ${sp.dataset.cx} ${sp.dataset.cy})`);
+    // 紙在機器裡一張張疊起來，最後整疊從出紙口推到後方較低的平台
+    const [sx0, sw, y0, sd, z0, h, n, px1, push] = P.stack;
+    const count = Math.round(seg(dp, 0.36, 0.8) * n);
+    const d = push * ease(seg(dp, 0.84, 1));
+    const pr = (x, y, z) => `${(P.o[0] + x * P.ax[0] + y * P.ay[0] + z * P.az[0]).toFixed(1)},${(P.o[1] + x * P.ax[1] + y * P.ay[1] + z * P.az[1]).toFixed(1)}`;
+    const y1 = y0 + sd;
+    const piece = (xa, xb, z, right) => {
+      const zt = z + h, poly = (pts) => `<polygon class="pl" fill="#F4EFE6" points="${pts.map((q) => pr(...q)).join(" ")}"/>`;
+      return (right ? poly([[xb, y0, z], [xb, y1, z], [xb, y1, zt], [xb, y0, zt]]) : "")
+        + poly([[xa, y1, z], [xb, y1, z], [xb, y1, zt], [xa, y1, zt]])
+        + poly([[xa, y0, zt], [xb, y0, zt], [xb, y1, zt], [xa, y1, zt]]);
+    };
+    let inner = "", outer = "";
+    const xa = sx0 + d, xb = xa + sw;
+    for (let k = 0; k < count; k++) {
+      const z = z0 + k * h;
+      if (xa < px1) inner += piece(xa, Math.min(px1, xb), z, xb <= px1);
+      if (xb > px1) outer += piece(Math.max(px1, xa), xb, z, true);
+    }
+    const key = count + ":" + d.toFixed(2);
+    if (P.stackKey !== key) { P.stackKey = key; P.q("stackIn").innerHTML = inner; P.q("stackOut").innerHTML = outer; }
+  } else if (i === 3) {
+    // 一本書：先抬高、移到箱子正上方，再垂直放進箱子（在箱口上方時畫在最上層，進到箱子裡才被前壁擋住）
+    const up = ease(seg(dp, 0.5, 0.58)), mv = ease(seg(dp, 0.58, 0.68)), down = ease(seg(dp, 0.68, 0.78));
+    const dx = 162 * mv, dy = 2 * mv, dz = 51 * up - 91 * down;
+    const book = P.q("book");
+    book.style.opacity = seg(dp, 0.46, 0.5);
+    book.setAttribute("transform", `translate(${P.ax[0] * dx + P.ay[0] * dy + P.az[0] * dz} ${P.ax[1] * dx + P.ay[1] * dy + P.az[1] * dz})`);
+    const inside = 44 + dz < 58 && mv >= 1, front = P.q("boxfront");
+    if (inside && book.nextSibling !== front) front.parentNode.insertBefore(book, front);
+    else if (!inside && book.parentNode.lastElementChild !== book) book.parentNode.appendChild(book);
+    P.flaps.forEach((fl, k) => {
+      const c = ease(seg(dp, fl.t0, fl.t1));
+      fl.el.setAttribute("points", fl.frames[Math.round(c * (fl.frames.length - 1))]);
+    });
+    const tp = P.q("tape"), [x1, y1] = tp.dataset.to.split(",").map(Number);
+    const m0 = tp.getAttribute("d").match(/M([\d.]+) ([\d.]+)/);
+    const t = seg(dp, 0.95, 1), x0 = +m0[1], y0 = +m0[2];
+    tp.setAttribute("d", `M${x0} ${y0}L${lerp(x0, x1, t)} ${lerp(y0, y1, t)}`);
+    tp.style.opacity = t > 0 ? 1 : 0;
+  } else if (i === 4) {
+    const go = ease(m) * 52;
+    P.q("truck").setAttribute("transform", `translate(${P.truckDir[0] * go} ${P.truckDir[1] * go})`);
+    P.q("speed").style.opacity = m > 0.02 && m < 0.98 ? 1 : 0;
+    const deg = (go / 9) * 180 / Math.PI; // 輪子半徑 9：走多遠就轉多少
+    P.wheels.forEach((w) => w.setAttribute("transform", `rotate(${deg} ${w.dataset.cx} ${w.dataset.cy})`));
+  }
+  // 鏡頭
+  let ck = "";
+  if (FX.cam) {
+    const [x, y, s] = camAt(HP_CAM[i], raw);
+    ck = `translate(${(320 - x * s).toFixed(2)} ${(200 - y * s).toFixed(2)}) scale(${s.toFixed(4)})`;
+  } else if (FX.drift || FX.focus) {
+    // 不跟拍：畫的時候微微拉遠定位，之後極慢地往前推
+    const s = FX.focus ? 1 + 0.04 * eio(raw) : 1.05 - 0.05 * eout(seg(raw, 0, 0.5)) + 0.035 * eio(seg(raw, 0.5, 1));
+    ck = `translate(${(320 * (1 - s)).toFixed(2)} ${(200 * (1 - s)).toFixed(2)}) scale(${s.toFixed(4)})`;
+  }
+  if (ck !== P.camKey) { P.camKey = ck; if (ck) P.cam.setAttribute("transform", ck); else P.cam.removeAttribute("transform"); }
+  // 重點：紅圈一筆畫出來；文字裡的關鍵詞同時畫上底線
+  const M = HP_MARK[i], on = !!FX.mark && raw >= M.t;
+  if (P.ring) {
+    const rp = FX.mark ? Math.round(eio(seg(raw, M.t, M.t + 0.08)) * 500) / 500 : 0;
+    if (rp !== P.ringP) { P.ringP = rp; P.ring.style.visibility = rp > 0 ? "" : "hidden"; P.ring.style.strokeDashoffset = 1 - rp; }
+  }
+  if (on !== P.mkOn) { P.mkOn = on; pin.classList.toggle("mk", on); }
+}
+
+
+// 服務流程（一鏡到底）：五個場景排在同一個大畫面上，畫面固定不動，往下捲動帶著鏡頭一路走過去
+// 沒有時間軸線和步驟數字；鏡頭有最高速度，滑再快也是順順地播過去，不會跳過
+const HJ_STEP = [0, 640];  // 場景之間在大畫面上的距離：直向往下排，鏡頭移動的方向和手指滑的方向一致
+const HJ_FX = { mark: true };
+const hjGlide = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); }; // 起步和停下都更柔的緩動
+function ProcessJourney() {
   const wrap = React.useRef(null);
 
   React.useEffect(() => {
     const W = wrap.current;
     if (!W) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-    const seg = (v, a, b) => clamp((v - a) / (b - a));
-    const ease = (t) => t * t * (3 - 2 * t);
-    const lerp = (a, b, t) => a + (b - a) * t;
-
-    const panels = [...W.querySelectorAll(".hp-step")];
-    const N = panels.length;
-    const parts = panels.map(() => null);
-    const shown = panels.map(() => 0);
-    const drawn = panels.map(() => -1);
-    const arts = panels.map((pn) => pn.querySelector(".hp-art"));
-    const dots = panels.map((pn) => pn.querySelector(".hp-dot"));
-    const rail = W.querySelector(".hp-rail"), fill = rail.querySelector("i");
-    const cue = W.querySelector(".hp-cue");
-
-    // 插圖是 media/art/proc-N.svg（由 build.py 產生），載入後直接放進頁面才能逐筆畫線
-    function mount(i, svgText) {
-      const box = panels[i].querySelector(".hp-art");
-      box.innerHTML = svgText.replace(/<style>[\s\S]*?<\/style>/, "");
-      const svg = box.querySelector("svg");
-      const q = (r) => svg.querySelector(`[data-role="${r}"]`);
-      // 要放進箱子的書：排在箱子後壁之後、前壁之前
-      if (q("book") && q("boxfront")) q("boxfront").parentNode.insertBefore(q("book"), q("boxfront"));
-      const lines = [...svg.querySelectorAll(".d, .f, .h")];
-      lines.forEach((el) => { el.setAttribute("pathLength", "1"); el.style.strokeDasharray = "1 1"; });
-      // 有底色的形狀（擋住後方線條用）跟著線條一起出現，還沒畫之前不要先看到一塊塊底色
-      const filled = lines.filter((el) => { const f = el.getAttribute("fill"); return f && f !== "none"; });
-      const vec = (el, a = "x", b = "y") => el ? [+el.dataset[a], +el.dataset[b]] : [0, 0];
-      const pair = (v) => (v || "0,0").split(",").map(Number);
-      const axes = q("axes");
-      parts[i] = {
-        lines, q, filled: new Set(filled), last: new Float32Array(lines.length).fill(-1), lastText: -1,
-        texts: [...svg.querySelectorAll(".tx")].filter((t) => !t.closest('[data-role="stamp"]')),
-        swatches: [...svg.querySelectorAll(".sw")],
-        dots: [...svg.querySelectorAll(".dot")],
-        sheets: [...svg.querySelectorAll(".sheet")],
-        piles: [...svg.querySelectorAll(".pile")],
-        dir: vec(q("dir")), truckDir: vec(q("truck")),
-        ax: axes ? pair(axes.dataset.ax) : null, ay: axes && axes.dataset.ay ? pair(axes.dataset.ay) : [0, 0], az: axes ? pair(axes.dataset.az) : null,
-        wheels: [...svg.querySelectorAll('[data-role="wheelspin"]')],
-        stack: axes && axes.dataset.stack ? axes.dataset.stack.split(",").map(Number) : null,
-        o: axes && axes.dataset.o ? pair(axes.dataset.o) : null,
-        flaps: [...svg.querySelectorAll('[data-role^="flap"]')].map((el) => ({ el, frames: JSON.parse(el.dataset.frames), t0: +el.dataset.t0, t1: +el.dataset.t1 })),
-      };
-      drawn[i] = -1;
-      render(i);
-    }
-    panels.forEach((pn, i) => {
-      fetch(arts[i].dataset.src).then((r) => r.text()).then((t) => mount(i, t)).catch(() => {});
+    const stage = W.querySelector(".hj-stage"), world = W.querySelector(".hj-world"), camG = W.querySelector(".hj-cam");
+    const scenes = [...W.querySelectorAll(".hj-scene")], texts = [...W.querySelectorAll(".hj-text")], cue = W.querySelector(".hp-cue");
+    const N = scenes.length;
+    const parts = scenes.map(() => null), drawn = scenes.map(() => -1), textOn = scenes.map(() => null);
+    const pinOf = scenes.map((sc, i) => ({ classList: { toggle: (c, on) => { texts[i].classList.toggle(c, on); sc.classList.toggle(c, on); } } }));
+    scenes.forEach((sc, i) => {
+      sc.setAttribute("transform", `translate(${i * HJ_STEP[0]} ${i * HJ_STEP[1]})`);
+      fetch(sc.dataset.src).then((r) => r.text()).then((t) => {
+        parts[i] = hpMount(sc, t, i);
+        const svg = sc.querySelector("svg");
+        svg.setAttribute("width", "640"); svg.setAttribute("height", "400");
+        drawn[i] = -1; kick();
+      }).catch(() => {});
     });
 
-    function animate(i, dp) {
-      const P = parts[i];
-      if (!P) return;
-      const n = P.lines.length;
-      const local = dp / 0.72;
-      const last = P.last;
-      for (let k = 0; k < n; k++) {
-        const a = Math.round(clamp((local - (k / n) * 0.7) / 0.3) * 1000) / 1000;
-        if (a === last[k]) continue; // 沒變的線不碰，省下手機重畫的成本
-        const el = P.lines[k];
-        if (last[k] < 0 || (a > 0) !== (last[k] > 0)) el.style.visibility = a > 0 ? "" : "hidden"; // 還沒開始畫的線藏起來，不然圓角線頭會先露出一個黑點
-        el.style.strokeDashoffset = 1 - a;
-        if (P.filled.has(el)) el.style.fillOpacity = a;
-        last[k] = a;
-      }
-      const to = Math.round(seg(local, 0.55, 0.85) * 100) / 100;
-      if (to !== P.lastText) { P.lastText = to; P.texts.forEach((t) => (t.style.opacity = to)); }
-      const m = seg(dp, 0.62, 1); // 畫完之後的動作
-      if (i === 0) {
-        P.dots.forEach((d, k) => (d.style.opacity = seg(dp, 0.74 + k * 0.07, 0.82 + k * 0.07)));
-      } else if (i === 1) {
-        P.swatches.forEach((s) => (s.style.fillOpacity = seg(local, 0.7, 0.95) * (+s.dataset.k * 0.14 + 0.04)));
-        // 放大鏡像滑鼠一樣一格一格滑過色階，每格停一下
-        const steps = 6, st = m * steps, k = Math.min(steps - 1, Math.floor(st));
-        const d = ((m >= 1 ? steps : k + ease(seg(st - k, 0, 0.6)))) / steps * 84;
-        P.q("loupe").setAttribute("transform", `translate(${P.dir[0] * d} ${P.dir[1] * d})`);
-        P.q("stamp").setAttribute("opacity", seg(dp, 0.92, 0.99));
-      } else if (i === 2) {
-        const sp = P.q("spin");
-        sp.setAttribute("transform", `rotate(${-dp * 720} ${sp.dataset.cx} ${sp.dataset.cy})`);
-        // 紙在機器裡一張張疊起來，最後整疊從出紙口推到後方較低的平台
-        const [sx0, sw, y0, sd, z0, h, n, px1, push] = P.stack;
-        const count = Math.round(seg(dp, 0.36, 0.8) * n);
-        const d = push * ease(seg(dp, 0.84, 1));
-        const pr = (x, y, z) => `${(P.o[0] + x * P.ax[0] + y * P.ay[0] + z * P.az[0]).toFixed(1)},${(P.o[1] + x * P.ax[1] + y * P.ay[1] + z * P.az[1]).toFixed(1)}`;
-        const y1 = y0 + sd;
-        const piece = (xa, xb, z, right) => {
-          const zt = z + h, poly = (pts) => `<polygon class="pl" fill="#F4EFE6" points="${pts.map((q) => pr(...q)).join(" ")}"/>`;
-          return (right ? poly([[xb, y0, z], [xb, y1, z], [xb, y1, zt], [xb, y0, zt]]) : "")
-            + poly([[xa, y1, z], [xb, y1, z], [xb, y1, zt], [xa, y1, zt]])
-            + poly([[xa, y0, zt], [xb, y0, zt], [xb, y1, zt], [xa, y1, zt]]);
-        };
-        let inner = "", outer = "";
-        const xa = sx0 + d, xb = xa + sw;
-        for (let k = 0; k < count; k++) {
-          const z = z0 + k * h;
-          if (xa < px1) inner += piece(xa, Math.min(px1, xb), z, xb <= px1);
-          if (xb > px1) outer += piece(Math.max(px1, xa), xb, z, true);
-        }
-        const key = count + ":" + d.toFixed(2);
-        if (P.stackKey !== key) { P.stackKey = key; P.q("stackIn").innerHTML = inner; P.q("stackOut").innerHTML = outer; }
-      } else if (i === 3) {
-        // 一本書：先抬高、移到箱子正上方，再垂直放進箱子（在箱口上方時畫在最上層，進到箱子裡才被前壁擋住）
-        const up = ease(seg(dp, 0.5, 0.58)), mv = ease(seg(dp, 0.58, 0.68)), down = ease(seg(dp, 0.68, 0.78));
-        const dx = 162 * mv, dy = 2 * mv, dz = 51 * up - 91 * down;
-        const book = P.q("book");
-        book.style.opacity = seg(dp, 0.46, 0.5);
-        book.setAttribute("transform", `translate(${P.ax[0] * dx + P.ay[0] * dy + P.az[0] * dz} ${P.ax[1] * dx + P.ay[1] * dy + P.az[1] * dz})`);
-        const inside = 44 + dz < 58 && mv >= 1, front = P.q("boxfront");
-        if (inside && book.nextSibling !== front) front.parentNode.insertBefore(book, front);
-        else if (!inside && book.parentNode.lastElementChild !== book) book.parentNode.appendChild(book);
-        P.flaps.forEach((fl, k) => {
-          const c = ease(seg(dp, fl.t0, fl.t1));
-          fl.el.setAttribute("points", fl.frames[Math.round(c * (fl.frames.length - 1))]);
-        });
-        const tp = P.q("tape"), [x1, y1] = tp.dataset.to.split(",").map(Number);
-        const m0 = tp.getAttribute("d").match(/M([\d.]+) ([\d.]+)/);
-        const t = seg(dp, 0.95, 1), x0 = +m0[1], y0 = +m0[2];
-        tp.setAttribute("d", `M${x0} ${y0}L${lerp(x0, x1, t)} ${lerp(y0, y1, t)}`);
-        tp.style.opacity = t > 0 ? 1 : 0;
-      } else if (i === 4) {
-        const go = ease(m) * 52;
-        P.q("truck").setAttribute("transform", `translate(${P.truckDir[0] * go} ${P.truckDir[1] * go})`);
-        P.q("speed").style.opacity = m > 0.02 && m < 0.98 ? 1 : 0;
-        const deg = (go / 9) * 180 / Math.PI; // 輪子半徑 9：走多遠就轉多少
-        P.wheels.forEach((w) => w.setAttribute("transform", `rotate(${deg} ${w.dataset.cx} ${w.dataset.cy})`));
-      }
+    // 版面：鏡頭看的那一點放在畫面右半（手機放在下半），k 是插圖單位換成螢幕像素的倍率
+    let L = null;
+    function layout() {
+      const vw = stage.clientWidth, vh = stage.clientHeight, wide = vw > 980;
+      const k = wide ? Math.min(vw * 0.54 / 640, vh * 0.6 / 400) : Math.min(vw * 0.94 / 640, vh * 0.42 / 400);
+      world.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
+      const top = W.getBoundingClientRect().top + scrollY;
+      L = { vw, vh, k, ax: wide ? vw * 0.65 : vw * 0.5, ay: wide ? vh * 0.55 : vh * 0.68, top, span: Math.max(1, W.offsetHeight - vh) };
+    }
+    const targetP = () => clamp((scrollY - L.top) / L.span) * N;
+    const rawOf = (i, p) => clamp((p - i + 0.22) / 0.94); // 第 i 個場景自己的進度：鏡頭還在往這一景移動時就開始畫，銜接才不會空一段
+    function camOf(p) {
+      const i = Math.min(N - 1, Math.floor(p)), f = p - i;
+      const at = (j, r) => { const c = camAt(HP_CAM[j], r); return [c[0] + j * HJ_STEP[0], c[1] + j * HJ_STEP[1], c[2]]; };
+      if (i === N - 1 || f <= 0.72) return at(i, rawOf(i, p));
+      // 換場：從這一景的全景平順地移到下一景的起點。移動放慢、不做額外的拉遠，避免畫面彈一下
+      const a = at(i, 1), b = at(i + 1, rawOf(i + 1, i + 1)), u = hjGlide((f - 0.72) / 0.28);
+      return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), a[2] * Math.pow(b[2] / a[2], u)];
     }
 
-    // 每一步捲到畫面中間偏下會停住（sticky），停住的這段捲動距離拿來慢慢畫，畫完才往上離開
-    // 為了手機順暢：各元素的位置只在載入、改變大小時量一次（measure），捲動時只用 scrollY 計算，不再讀版面
-    const pins = panels.map((pn) => pn.querySelector(".hp-pin"));
-    let G = null; // 量好的幾何資料
-    function measure() {
-      const vh = innerHeight, sy = scrollY, minTop = innerWidth <= 980 ? 96 : 120;
-      const wTop = W.getBoundingClientRect().top + sy;
-      const steps = panels.map((pn, i) => {
-        const st = pn.getBoundingClientRect(), pr = pins[i].getBoundingClientRect(), d = dots[i].getBoundingClientRect();
-        const cs = getComputedStyle(pn);
-        const head = parseFloat(cs.paddingTop) || 0, foot = parseFloat(cs.paddingBottom) || 0;
-        const pinH = pr.height, dotIn = d.top + d.height / 2 - pr.top;
-        // 停住的位置：上下置中再偏下一點，不被選單蓋到、下面留一點邊
-        const pinTop = Math.round(Math.max(minTop, Math.min((vh - pinH) / 2 + vh * 0.04, vh - pinH - 48)));
-        const top = st.top + sy, h = st.height;
-        const Ts = Math.min(vh * 0.55 - (head + dotIn), top);             // 圓點捲到 55% 高度時開始；一進頁面就過了的話從目前位置開始
-        const Te = Math.min(pinTop + pinH + foot - h + vh * 0.08, Ts - vh * 0.5); // 快解除停住時畫完
-        return { top, h, head, foot, pinH, pinTop, dotIn, Ts, Te };
-      });
-      steps.forEach((g, i) => { pins[i].style.top = g.pinTop + "px"; });
-      G = { vh, wTop, steps };
-    }
-    const tOf = (i, sy) => G.steps[i].top - sy; // 這一步頂端在畫面上的位置
-    const targetOf = (i, sy) => { const g = G.steps[i]; return clamp((g.Ts - tOf(i, sy)) / (g.Ts - g.Te)); };
-    // 圓點目前在流程區塊裡的高度（考慮停住的狀態）
-    const dotYOf = (i, sy) => {
-      const g = G.steps[i], T = tOf(i, sy);
-      const pv = Math.min(Math.max(T + g.head, g.pinTop), T + g.h - g.foot - g.pinH);
-      return pv + g.dotIn - (G.wTop - sy);
+    let C = null, p = 0, v = 0, camKey = "", lastT = 0, raf = 0, running = false, idle = 0, cueOn = false;
+    // 播放方式：捲動只決定「要播到哪一景」，播放本身用固定速度，每一景完整播 4 秒（像影片一樣），
+    // 不會因為滑得快慢不同而忽快忽慢或抖動。每一景播到全景（下一次換場前）才停；起步、停下都有緩衝。
+    const REST = (i) => i - 0.22 + 0.94;                     // 第 i 景播完、停在全景的位置
+    const goalOf = (t) => {
+      if (t >= N - 0.001) return N;
+      for (let i = 0; i < N; i++) if (t <= REST(i) + 0.001) return i === N - 1 ? N : REST(i);
+      return N;
     };
-    function render(i) {
-      const dp = reduce ? 1 : (window.__hpLock ? window.__hpLock[i] ?? shown[i] : shown[i]);
-      if (Math.abs(dp - drawn[i]) < 0.0005) return;
-      drawn[i] = dp;
-      animate(i, dp);
-    }
-
-    // 時間軸：某一步開始畫，它的圓點就變黑；線跟著那一步畫的進度，往下一個圓點長過去
-    let railKey = "", dotOn = dots.map(() => null);
-    function updateRail(sy) {
-      const dotY = dots.map((_, i) => dotYOf(i, sy));
-      const top = dotY[0], len = Math.max(1, dotY[N - 1] - dotY[0]);
-      let k = -1;
-      shown.forEach((v, i) => { if (v > 0.001) k = i; });
-      const end = reduce ? dotY[N - 1] : k < 0 ? top : dotY[k] + (k < N - 1 ? (dotY[k + 1] - dotY[k]) * shown[k] : 0);
-      const key = `${Math.round(top)}:${Math.round(len)}:${(clamp((end - top) / len)).toFixed(3)}`;
-      if (key !== railKey) {
-        railKey = key;
-        rail.style.transform = `translate3d(0,${top.toFixed(1)}px,0)`;
-        rail.style.height = Math.round(len) + "px";
-        fill.style.transform = `scaleY(${clamp((end - top) / len).toFixed(3)})`;
-      }
-      dots.forEach((d, i) => { const on = reduce || shown[i] > 0.001; if (on !== dotOn[i]) { dotOn[i] = on; d.classList.toggle("on", on); } });
-    }
-
-    // 往下的箭頭：停下來一下、而且下面還有步驟沒看完時才出現；一捲動就收起來
-    let idle = 0, cueOn = false;
-    const moreBelow = () => {
-      const sy = scrollY, wb = G.wTop + W.offsetHeight;
-      if (G.wTop - sy > innerHeight || wb - sy < innerHeight * 0.5) return false;
-      return shown[N - 1] < 0.97;
-    };
-    const setCue = (v) => { if (v !== cueOn) { cueOn = v; cue.classList.toggle("show", v); } };
-    const armCue = (ms) => { clearTimeout(idle); idle = setTimeout(() => setCue(moreBelow()), ms); };
-    // 點箭頭：捲到下一個還沒畫完的步驟
-    const nextStep = () => {
-      const f = shown.findIndex((s) => s < 0.97);
-      const g = G.steps[f < 0 ? N - 1 : f];
-      scrollTo({ top: g.top - g.Te, behavior: reduce ? "auto" : "smooth" });
-    };
-    cue.addEventListener("click", nextStep);
-
-    // 只在需要的時候跑動畫迴圈：捲動時啟動，追上目標就停，不會一直耗電
-    let raf = 0, running = false;
-    const K = reduce ? 1 : 0.24;
     function frame() {
-      const sy = scrollY;
-      let moving = false;
-      for (let i = 0; i < N; i++) {
-        const t = targetOf(i, sy);
-        shown[i] += (t - shown[i]) * K;
-        if (Math.abs(t - shown[i]) < 0.0006) shown[i] = t; else moving = true;
-        render(i);
+      const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      const t = targetP();
+      let goal = t;
+      if (reduce) p = goal = t;
+      else {
+        goal = t > p ? goalOf(t) : t;                        // 往前：播完整景；往回：跟著捲動退回
+        const sec = 4, vmax = goal >= p ? 1 / sec : 1 / 1.1, acc = vmax / 0.45;
+        const d = goal - p, dir = Math.sign(d);
+        const want = dir * Math.min(vmax, Math.sqrt(2 * acc * Math.abs(d)));   // 快到終點時自然減速
+        v += clamp(want - v, -acc * dt, acc * dt);
+        p += v * dt;
+        if ((dir > 0 && p >= goal) || (dir < 0 && p <= goal) || Math.abs(d) < 0.0005) { p = goal; v = 0; }
       }
-      updateRail(sy);
-      return moving;
+      for (let i = 0; i < N; i++) {
+        const r = Math.round(rawOf(i, p) * 5000) / 5000;
+        if (parts[i] && r !== drawn[i]) { drawn[i] = r; hpAnimate(parts[i], i, r, HJ_FX, true, pinOf[i]); }
+        const on = p >= i - 0.1 && (i === N - 1 || p < i + 0.76);
+        if (on !== textOn[i]) { textOn[i] = on; texts[i].classList.toggle("on", on); }
+      }
+      // 鏡頭再加一層「阻尼」：位置和倍率都柔柔地追上目標，景內較急的推拉也不會一下子彈過去
+      const [tx, ty, ts] = camOf(p);
+      if (!C || reduce) C = [tx, ty, Math.log(ts)];
+      else { const f = 1 - Math.exp(-dt / 0.22); C[0] += (tx - C[0]) * f; C[1] += (ty - C[1]) * f; C[2] += (Math.log(ts) - C[2]) * f; }
+      const settling = Math.abs(tx - C[0]) + Math.abs(ty - C[1]) > 0.05 || Math.abs(Math.log(ts) - C[2]) > 0.0005;
+      if (!settling) C = [tx, ty, Math.log(ts)];
+      const x = C[0], y = C[1], z = L.k * Math.exp(C[2]);
+      const key = `translate(${(L.ax - x * z).toFixed(2)} ${(L.ay - y * z).toFixed(2)}) scale(${z.toFixed(4)})`;
+      if (key !== camKey) { camKey = key; camG.setAttribute("transform", key); }
+      return p !== goal || v !== 0 || settling;
     }
-    const tick = () => { if (frame()) raf = requestAnimationFrame(tick); else running = false; };
-    const kick = () => { if (!running) { running = true; raf = requestAnimationFrame(tick); } };
-    const onScroll = () => { kick(); setCue(false); armCue(1300); };
-    const relayout = () => { measure(); railKey = ""; kick(); };
-    measure();
-    for (let i = 0; i < N; i++) shown[i] = targetOf(i, scrollY);
+    const tick = () => { if (frame()) raf = requestAnimationFrame(tick); else { running = false; armCue(700); } };
+    const kick = () => { if (!running && L) { running = true; lastT = performance.now(); raf = requestAnimationFrame(tick); } };
+
+    // 往下的箭頭：停下來、而且後面還有場景時出現；點一下播到下一景
+    const inView = () => scrollY >= L.top - L.vh * 0.5 && scrollY <= L.top + L.span + 2;
+    const setCue = (v) => { if (v !== cueOn) { cueOn = v; cue.classList.toggle("show", v); } };
+    const armCue = (ms) => { clearTimeout(idle); idle = setTimeout(() => setCue(!running && inView() && p < N - 0.05), ms); };
+    const next = () => {
+      const to = Math.min(N, Math.floor(p + 0.3) + (p < N - 1 ? 0.72 : 1));
+      scrollTo({ top: L.top + L.span * (to / N), behavior: reduce ? "auto" : "smooth" });
+    };
+    cue.addEventListener("click", next);
+
+    // 還沒播完就不能滑出這一區，避免滑太快把後面的場景跳掉
+    let touchY = 0;
+    const blocked = () => !reduce && p < N - 0.02 && scrollY >= L.top + L.span - 1;
+    const onWheel = (e) => { if (e.deltaY > 0 && blocked() && e.cancelable) e.preventDefault(); };
+    const onTouchStart = (e) => { touchY = e.touches[0].clientY; };
+    const onTouchMove = (e) => { const y = e.touches[0].clientY, down = touchY - y > 0; touchY = y; if (down && blocked() && e.cancelable) e.preventDefault(); };
+    const onScroll = () => {
+      if (!reduce && p < N - 0.02 && scrollY > L.top + L.span + 1) scrollTo({ top: L.top + L.span, behavior: "instant" });
+      setCue(false); kick();
+    };
+    const relayout = () => { layout(); camKey = ""; kick(); };
+    layout();
+    p = targetP();
+    C = null;
     frame();
     addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("wheel", onWheel, { passive: false });
+    addEventListener("touchstart", onTouchStart, { passive: true });
+    addEventListener("touchmove", onTouchMove, { passive: false });
     addEventListener("resize", relayout);
-    // 插圖載入、字型換好後高度會變，重新量一次
     const ro = new ResizeObserver(relayout);
     ro.observe(W);
     armCue(900);
-    // 測試用：__hpDraw([0..1, ...]) 鎖定每一步的進度
-    window.__hpDraw = (arr) => { window.__hpLock = arr; drawn.fill(-1); for (let i = 0; i < N; i++) render(i); };
-    window.__hpFrame = frame;
     return () => {
       cancelAnimationFrame(raf); clearTimeout(idle); ro.disconnect();
-      removeEventListener("scroll", onScroll); removeEventListener("resize", relayout);
-      cue.removeEventListener("click", nextStep);
+      removeEventListener("scroll", onScroll); removeEventListener("wheel", onWheel);
+      removeEventListener("touchstart", onTouchStart); removeEventListener("touchmove", onTouchMove);
+      removeEventListener("resize", relayout);
+      cue.removeEventListener("click", next);
     };
   }, []);
 
   return (
-    <div className="container">
-      <div className="hp" ref={wrap}>
-        <div className="hp-rail" aria-hidden="true"><i></i></div>
-        {PROCESS.map((s, i) => (
-          <article className="hp-step" key={s.num}>
-            <div className="hp-pin">
-              <div className="hp-text">
-                <span className="hp-dot" aria-hidden="true"></span>
-                <div className="num">{s.num}</div>
-                <h3>{s.zh}</h3>
-                <div className="en">{s.en}</div>
-                <p>{s.desc}</p>
-              </div>
-              <div className="hp-art" data-src={`media/art/proc-${i + 1}.svg`}></div>
-            </div>
-            <div className="hp-hold" aria-hidden="true"></div>
-          </article>
-        ))}
-        <button type="button" className="hp-cue" aria-label="往下看下一步">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg>
-        </button>
+    <div className="hj" ref={wrap}>
+      <div className="hj-stage">
+        <svg className="hj-world" aria-hidden="true">
+          <g className="hj-cam">
+            {PROCESS.map((s, i) => <g className="hj-scene hp-art" key={s.num} data-src={`media/art/proc-${i + 1}.svg`}></g>)}
+          </g>
+        </svg>
+        <div className="hj-texts">
+          {PROCESS.map((s) => (
+            <article className="hj-text" key={s.num}>
+              <h3>{s.zh}</h3>
+              <div className="en">{s.en}</div>
+              <p>{s.desc.split(s.key)[0]}<em className="hp-key">{s.key}</em>{s.desc.split(s.key)[1]}</p>
+            </article>
+          ))}
+        </div>
       </div>
+      <button type="button" className="hp-cue" aria-label="往下看下一步">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg>
+      </button>
     </div>
   );
 }
@@ -934,7 +1019,7 @@ function App() {
             <p className="lede">五個階段，全程透明。從頭到尾負責到底，有問題一定找得到人。往下捲動，一步一步看。</p>
           </div>
         </div>
-        <ProcessScroller />
+        <ProcessJourney />
       </section>
 
       <section className="page-cta">
