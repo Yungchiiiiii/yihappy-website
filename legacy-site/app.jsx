@@ -1,8 +1,8 @@
 const { useState, useEffect } = React;
 
-// 多頁：index.html 首頁、about.html 關於倚樂、process.html 服務流程，共用這份程式和 styles.css
+// 多頁：index.html 首頁（網址一律寫 /）、about.html 關於倚樂、process.html 服務流程，共用這份程式和 styles.css
 const PAGE = window.PAGE || "home";
-const HOME = PAGE === "home" ? "" : "index.html";
+const HOME = PAGE === "home" ? "" : "/";
 
 const PRODUCTS = [
   { id:"textbook",  en:"Textbook Printing",     zh:"教科書印刷",     num:"01",
@@ -55,17 +55,6 @@ function LoopVideo({ name }) {
   );
 }
 
-// 流程：直向排列，每一步捲進畫面時就把線稿畫出來（米白底、黑線）
-// .d 會依序被「畫」出來；data-role 的部件在畫完後跟著捲動動起來
-// 左邊的時間軸線會跟著往下長，底部的箭頭在停下來時提示「下面還有」
-// 動畫風格（window.HP_STYLE）：classic 原本的；camera 鏡頭推近拉遠；mark 紅色重點標示；focus 柔焦轉場；mix 鏡頭＋重點
-const HP_STYLES = {
-  classic: {},
-  camera:  { cam: true },
-  mark:    { mark: true, drift: true },
-  focus:   { focus: true },
-  mix:     { cam: true, mark: true },
-};
 // 鏡頭路徑：每一步一串關鍵影格 [進度, 看向 x, 看向 y, 倍率, 緩動]；座標是插圖 viewBox（640×400）
 const HP_CAM = [
   [[0, 350, 225, 1.22], [0.46, 320, 200, 1, "out"], [0.5, 320, 200, 1], [0.6, 350, 262, 1.95], [0.66, 354, 260, 2.02, "lin"], [0.75, 545, 96, 1.7], [0.87, 548, 94, 1.76, "lin"], [0.97, 320, 200, 1], [1, 320, 200, 1]],
@@ -270,263 +259,7 @@ function hpAnimate(P, i, dp, FX, nu, pin) {
 }
 
 
-function ProcessScroller() {
-  const wrap = React.useRef(null);
-
-  React.useEffect(() => {
-    const W = wrap.current;
-    if (!W) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let style = "classic", FX = HP_STYLES.classic;
-    const panels = [...W.querySelectorAll(".hp-step")];
-    const N = panels.length;
-    const parts = panels.map(() => null);
-    const shown = panels.map(() => 0);
-    const drawn = panels.map(() => -1);
-    const arts = panels.map((pn) => pn.querySelector(".hp-art"));
-    const dots = panels.map((pn) => pn.querySelector(".hp-dot"));
-    const rail = W.querySelector(".hp-rail"), fill = rail.querySelector("i");
-    const cue = W.querySelector(".hp-cue");
-
-    function mount(i, svgText) {
-      parts[i] = hpMount(arts[i], svgText, i);
-      drawn[i] = -1;
-      render(i);
-    }
-    panels.forEach((pn, i) => {
-      fetch(arts[i].dataset.src).then((r) => r.text()).then((t) => mount(i, t)).catch(() => {});
-    });
-
-    const animate = (i, dp) => hpAnimate(parts[i], i, dp, FX, style !== "classic", pins[i]);
-
-    // 每一步捲到畫面中間偏下會停住（sticky），停住的這段捲動距離拿來慢慢畫，畫完才往上離開
-    // 為了手機順暢：各元素的位置只在載入、改變大小時量一次（measure），捲動時只用 scrollY 計算，不再讀版面
-    const pins = panels.map((pn) => pn.querySelector(".hp-pin"));
-    let G = null; // 量好的幾何資料
-    function measure() {
-      const vh = innerHeight, sy = scrollY, minTop = innerWidth <= 980 ? 96 : 120;
-      const wTop = W.getBoundingClientRect().top + sy;
-      const steps = panels.map((pn, i) => {
-        const st = pn.getBoundingClientRect(), pr = pins[i].getBoundingClientRect(), d = dots[i].getBoundingClientRect();
-        const cs = getComputedStyle(pn);
-        const head = parseFloat(cs.paddingTop) || 0, foot = parseFloat(cs.paddingBottom) || 0;
-        const pinH = pr.height, dotIn = d.top + d.height / 2 - pr.top;
-        // 停住的位置：上下置中再偏下一點，不被選單蓋到、下面留一點邊
-        const pinTop = Math.round(Math.max(minTop, Math.min((vh - pinH) / 2 + vh * 0.04, vh - pinH - 48)));
-        const top = st.top + sy, h = st.height;
-        const Ts = Math.min(vh * 0.55 - (head + dotIn), top);             // 圓點捲到 55% 高度時開始；一進頁面就過了的話從目前位置開始
-        const Te = Math.min(pinTop + pinH + foot - h + vh * 0.08, Ts - vh * 0.5); // 快解除停住時畫完
-        return { top, h, head, foot, pinH, pinTop, dotIn, Ts, Te };
-      });
-      steps.forEach((g, i) => { pins[i].style.top = g.pinTop + "px"; });
-      G = { vh, wTop, steps };
-    }
-    const tOf = (i, sy) => G.steps[i].top - sy; // 這一步頂端在畫面上的位置
-    const targetOf = (i, sy) => { const g = G.steps[i]; return clamp((g.Ts - tOf(i, sy)) / (g.Ts - g.Te)); };
-    // 圓點目前在流程區塊裡的高度（考慮停住的狀態）
-    const dotYOf = (i, sy) => {
-      const g = G.steps[i], T = tOf(i, sy);
-      const pv = Math.min(Math.max(T + g.head, g.pinTop), T + g.h - g.foot - g.pinH);
-      return pv + g.dotIn - (G.wTop - sy);
-    };
-    function render(i) {
-      const dp = reduce ? 1 : (window.__hpLock ? window.__hpLock[i] ?? shown[i] : shown[i]);
-      if (Math.abs(dp - drawn[i]) < 0.0005) return;
-      drawn[i] = dp;
-      animate(i, dp);
-    }
-
-    // 時間軸：某一步開始畫，它的圓點就變黑；線跟著那一步畫的進度，往下一個圓點長過去
-    let railKey = "", dotOn = dots.map(() => null);
-    function updateRail(sy) {
-      const dotY = dots.map((_, i) => dotYOf(i, sy));
-      const top = dotY[0], len = Math.max(1, dotY[N - 1] - dotY[0]);
-      let k = -1;
-      shown.forEach((v, i) => { if (v > 0.001) k = i; });
-      const end = reduce ? dotY[N - 1] : k < 0 ? top : dotY[k] + (k < N - 1 ? (dotY[k + 1] - dotY[k]) * shown[k] : 0);
-      const key = `${Math.round(top)}:${Math.round(len)}:${(clamp((end - top) / len)).toFixed(3)}`;
-      if (key !== railKey) {
-        railKey = key;
-        rail.style.transform = `translate3d(0,${top.toFixed(1)}px,0)`;
-        rail.style.height = Math.round(len) + "px";
-        fill.style.transform = `scaleY(${clamp((end - top) / len).toFixed(3)})`;
-      }
-      dots.forEach((d, i) => { const on = reduce || shown[i] > 0.001; if (on !== dotOn[i]) { dotOn[i] = on; d.classList.toggle("on", on); } });
-    }
-
-    // 往下的箭頭：停下來一下、而且下面還有步驟沒看完時才出現；一捲動就收起來
-    let idle = 0, cueOn = false;
-    const moreBelow = () => {
-      const sy = scrollY, wb = G.wTop + W.offsetHeight;
-      if (G.wTop - sy > innerHeight || wb - sy < innerHeight * 0.5) return false;
-      if (style !== "classic" && !reduce) {
-        // 固定速度播放時：這一步還在播就先不提示，播完才出現
-        let a = -1;
-        for (let i = 0; i < N; i++) if (targetOf(i, sy) > 0.02) a = i;
-        if (a >= 0 && shown[a] < 1) return false;
-        return a < N - 1;
-      }
-      return shown[N - 1] < 0.97;
-    };
-    const setCue = (v) => { if (v !== cueOn) { cueOn = v; cue.classList.toggle("show", v); } };
-    const armCue = (ms) => { clearTimeout(idle); idle = setTimeout(() => setCue(moreBelow()), ms); };
-    // 點箭頭：捲到下一個還沒畫完的步驟
-    const nextStep = () => {
-      const f = shown.findIndex((s) => s < 0.97);
-      const g = G.steps[f < 0 ? N - 1 : f];
-      const timed = style !== "classic" && !reduce;
-      // 固定速度播放時捲到下一步剛停住的位置，讓它自己播；原本的風格捲到畫完的位置
-      scrollTo({ top: g.top - (timed ? lerp(g.Ts, g.Te, 0.45) : g.Te), behavior: reduce ? "auto" : "smooth" });
-    };
-    cue.addEventListener("click", nextStep);
-
-    // 只在需要的時候跑動畫迴圈：捲動時啟動，追上目標就停，不會一直耗電
-    let raf = 0, running = false;
-    let K = reduce ? 1 : 0.24;
-    // 新風格不跟著捲動快慢走：這一步捲到定位就用固定速度從頭播到完（DUR 秒）；捲回上面才倒回去，下次重播
-    const DUR = 6.2;
-    let lastT = 0;
-    function frame() {
-      const sy = scrollY;
-      const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000);
-      lastT = now;
-      const timed = style !== "classic" && !reduce;
-      let moving = false;
-      for (let i = 0; i < N; i++) {
-        const t = targetOf(i, sy);
-        if (timed) {
-          const was = shown[i];
-          if (t > 0.02) shown[i] = Math.min(1, was + dt / DUR);
-          else shown[i] = Math.max(0, was - dt / 0.4);
-          if (shown[i] !== was) { moving = true; if (shown[i] === 1) armCue(500); }
-        } else {
-        shown[i] += (t - shown[i]) * K;
-        if (Math.abs(t - shown[i]) < 0.0006) shown[i] = t; else moving = true;
-        }
-        render(i);
-        if (style !== "classic") { if (fx(i, sy)) moving = true; }
-      }
-      updateRail(sy);
-      return moving;
-    }
-    // 新風格共用：文字在這一步捲進畫面時依序浮上來；focus 風格另外讓插圖對焦進場、離場時縮小淡出
-    const seen = panels.map(() => false), outS = panels.map(() => 0), artKey = panels.map(() => "");
-    function fx(i, sy) {
-      const g = G.steps[i], T = tOf(i, sy);
-      const dy = dotYOf(i, sy) + (G.wTop - sy);
-      const vis = reduce || (seen[i] ? dy < G.vh * 0.96 : dy < G.vh * 0.84);
-      if (vis !== seen[i]) { seen[i] = vis; pins[i].classList.toggle("in", vis); }
-      let key = "", moving = false;
-      if (FX.focus && !reduce) {
-        const lo = T + g.h - g.foot - g.pinH; // 停住結束後，這一步被往上帶走的位置
-        const out = clamp((g.pinTop - lo) / (G.vh * 0.42));
-        outS[i] += (out - outS[i]) * K;
-        if (Math.abs(out - outS[i]) < 0.002) outS[i] = out; else moving = true;
-        const p = eout(seg(shown[i], 0, 0.2)), o = eio(outS[i]);
-        const sc = lerp(1.12, 1, p) * lerp(1, 0.93, o), op = p * (1 - o);
-        const blur = wide ? (1 - p) * 10 + o * 6 : 0;
-        key = `${sc.toFixed(4)}|${op.toFixed(3)}|${blur.toFixed(1)}`;
-        if (key !== artKey[i]) {
-          arts[i].style.transform = `scale(${sc.toFixed(4)})`;
-          arts[i].style.opacity = op.toFixed(3);
-          arts[i].style.filter = blur > 0.05 ? `blur(${blur.toFixed(1)}px)` : "";
-        }
-      } else if (artKey[i]) {
-        arts[i].style.transform = ""; arts[i].style.opacity = ""; arts[i].style.filter = "";
-      }
-      artKey[i] = key;
-      return moving;
-    }
-    let wide = innerWidth > 980;
-    // 換風格（預覽頁用；正式頁面由 window.HP_STYLE 決定）
-    function setStyle(name) {
-      style = HP_STYLES[name] && !reduce ? name : "classic";
-      FX = HP_STYLES[style];
-      W.dataset.style = style;
-      K = reduce ? 1 : style === "classic" ? 0.24 : 0.15; // 新風格跟捲動跟得再柔一點
-      drawn.fill(-1);
-      if (G) {
-        measure(); railKey = "";
-        if (style !== "classic") for (let i = 0; i < N; i++) if (targetOf(i, scrollY) >= 1) shown[i] = 1; for (let i = 0; i < N; i++) { render(i); fx(i, scrollY); } kick(); }
-    }
-    const tick = () => { if (frame()) raf = requestAnimationFrame(tick); else running = false; };
-    const kick = () => { if (!running) { running = true; raf = requestAnimationFrame(tick); } };
-    // 動畫還沒播完就不讓畫面滑過這一步（滑再快也不會漏看）；播放速度固定不變
-    let touchY = 0;
-    const holdAt = () => {
-      if (style === "classic" || reduce || !G) return -1;
-      const i = shown.findIndex((v) => v < 1);
-      return i < 0 ? -1 : G.steps[i].top - G.steps[i].Te;
-    };
-    const push = (e) => { if (e.cancelable) e.preventDefault(); kick(); };
-    const onWheel = (e) => { const lim = holdAt(); if (lim >= 0 && e.deltaY > 0 && scrollY >= lim - 1) push(e); };
-    const onTouchStart = (e) => { touchY = e.touches[0].clientY; };
-    const onTouchMove = (e) => {
-      const y = e.touches[0].clientY, down = touchY - y > 0;
-      touchY = y;
-      const lim = holdAt();
-      if (lim >= 0 && down && scrollY >= lim - 1) push(e);
-    };
-    const onScroll = () => {
-      const lim = holdAt();
-      if (lim >= 0 && scrollY > lim + 1) scrollTo({ top: lim, behavior: "instant" }); // 慣性、鍵盤、捲軸拖過頭時拉回來
-      kick(); setCue(false); armCue(1300);
-    };
-    const relayout = () => { wide = innerWidth > 980; measure(); railKey = ""; kick(); };
-    measure();
-    setStyle(window.HP_STYLE);
-    for (let i = 0; i < N; i++) shown[i] = targetOf(i, scrollY);
-    frame();
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("wheel", onWheel, { passive: false });
-    addEventListener("touchstart", onTouchStart, { passive: true });
-    addEventListener("touchmove", onTouchMove, { passive: false });
-    addEventListener("resize", relayout);
-    // 插圖載入、字型換好後高度會變，重新量一次
-    const ro = new ResizeObserver(relayout);
-    ro.observe(W);
-    armCue(900);
-    // 測試用：__hpDraw([0..1, ...]) 鎖定每一步的進度
-    window.__hpDraw = (arr) => { window.__hpLock = arr; drawn.fill(-1); for (let i = 0; i < N; i++) render(i); };
-    window.__hpFrame = frame;
-    window.__hpStyle = setStyle;
-    return () => {
-      delete window.__hpStyle;
-      cancelAnimationFrame(raf); clearTimeout(idle); ro.disconnect();
-      removeEventListener("scroll", onScroll); removeEventListener("resize", relayout);
-      removeEventListener("wheel", onWheel); removeEventListener("touchstart", onTouchStart); removeEventListener("touchmove", onTouchMove);
-      cue.removeEventListener("click", nextStep);
-    };
-  }, []);
-
-  return (
-    <div className="container">
-      <div className="hp" ref={wrap}>
-        <div className="hp-rail" aria-hidden="true"><i></i></div>
-        {PROCESS.map((s, i) => (
-          <article className="hp-step" key={s.num}>
-            <div className="hp-pin">
-              <div className="hp-text">
-                <span className="hp-dot" aria-hidden="true"></span>
-                <div className="num">{s.num}</div>
-                <h3>{s.zh}</h3>
-                <div className="en">{s.en}</div>
-                <p>{s.desc.split(s.key)[0]}<em className="hp-key">{s.key}</em>{s.desc.split(s.key)[1]}</p>
-              </div>
-              <div className="hp-art" data-src={`media/art/proc-${i + 1}.svg`}></div>
-            </div>
-            <div className="hp-hold" aria-hidden="true"></div>
-          </article>
-        ))}
-        <button type="button" className="hp-cue" aria-label="往下看下一步">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// 一鏡到底（HP_STYLE = "journey"）：五個場景排在同一個大畫面上，畫面固定不動，往下捲動帶著鏡頭一路走過去
+// 服務流程（一鏡到底）：五個場景排在同一個大畫面上，畫面固定不動，往下捲動帶著鏡頭一路走過去
 // 沒有時間軸線和步驟數字；鏡頭有最高速度，滑再快也是順順地播過去，不會跳過
 const HJ_STEP = [0, 640];  // 場景之間在大畫面上的距離：直向往下排，鏡頭移動的方向和手指滑的方向一致
 const HJ_FX = { mark: true };
@@ -574,7 +307,7 @@ function ProcessJourney() {
     }
 
     let C = null, p = 0, v = 0, camKey = "", lastT = 0, raf = 0, running = false, idle = 0, cueOn = false;
-    // 播放方式：捲動只決定「要播到哪一景」，播放本身用固定速度，每一景完整播 HJ_SEC 秒（像影片一樣），
+    // 播放方式：捲動只決定「要播到哪一景」，播放本身用固定速度，每一景完整播 4 秒（像影片一樣），
     // 不會因為滑得快慢不同而忽快忽慢或抖動。每一景播到全景（下一次換場前）才停；起步、停下都有緩衝。
     const REST = (i) => i - 0.22 + 0.94;                     // 第 i 景播完、停在全景的位置
     const goalOf = (t) => {
@@ -590,7 +323,7 @@ function ProcessJourney() {
       if (reduce) p = goal = t;
       else {
         goal = t > p ? goalOf(t) : t;                        // 往前：播完整景；往回：跟著捲動退回
-        const sec = window.HJ_SEC || 4, vmax = goal >= p ? 1 / sec : 1 / 1.1, acc = vmax / 0.45;
+        const sec = 4, vmax = goal >= p ? 1 / sec : 1 / 1.1, acc = vmax / 0.45;
         const d = goal - p, dir = Math.sign(d);
         const want = dir * Math.min(vmax, Math.sqrt(2 * acc * Math.abs(d)));   // 快到終點時自然減速
         v += clamp(want - v, -acc * dt, acc * dt);
@@ -684,11 +417,440 @@ function ProcessJourney() {
   );
 }
 
-// 依 window.HP_STYLE 決定用哪一種流程版面；__hpSet 給預覽頁切換用
-function ProcessFlow() {
-  const [st, setSt] = useState(window.HP_STYLE || "classic");
-  useEffect(() => { window.__hpSet = (s) => { window.HP_STYLE = s; setSt(s); }; }, []);
-  return st === "journey" ? <ProcessJourney /> : <ProcessScroller key="steps" />;
+// 全站共用的區塊標題：紅色英文小字加一條線，下面是宋體中文大標
+function SecTitle({ en, zh }) {
+  return (
+    <div className="sec-title">
+      <span className="en">{en}</span>
+      <h2>{zh}</h2>
+    </div>
+  );
+}
+
+// ───────── 線上估價 ─────────
+// 價目表在 pricing.js（window.YH_PRICING）；這裡只負責計算和畫面
+const PRICING = window.YH_PRICING;
+const money = (n) => Math.round(n).toLocaleString("en-US");
+const snap = (v, { min, max, step }) => {
+  const n = Math.round((Number(v) - min) / step) * step + min;
+  return Math.min(max, Math.max(min, Number.isFinite(n) ? n : min));
+};
+
+// 依規格算出估價；特殊尺寸沒有牌價，回傳 null（另行報價）
+// 牌價乘上公開加成（pricing.js 的 markup），四捨五入到小數兩位
+const marked = (price, rate) => Math.round(price * (rate || 1) * 100 + 1e-6) / 100;
+const insidePrice = (kind, size, cls, tier) => marked(kind === "bw" ? PRICING.inside.bw[size][cls][tier] : PRICING.inside[kind][size][tier], PRICING.markup && PRICING.markup.inside);
+
+function estimate({ color, method, size, pages, colorPages, qty, paper, cover }) {
+  if (!PRICING.inside.bw[size]) return null;
+  const tier = PRICING.from.reduce((k, f, i) => (qty >= f ? i : k), 0);
+  const cls = PRICING.papers.find((x) => x.id === paper).cls;
+  // 混搭：彩色頁與黑白頁分開計價
+  const cp = color === "color" ? pages : color === "bw" ? 0 : Math.min(colorPages, pages);
+  const bw = insidePrice("bw", size, cls, tier), col = insidePrice(method, size, cls, tier);
+  const inside = Math.round((cp * col + (pages - cp) * bw) * qty);
+  const coverRate = marked(PRICING.covers.find((x) => x.id === cover).price[tier], PRICING.markup && PRICING.markup.cover);
+  return { tier, inside, coverRate, cover: Math.round(coverRate * qty), total: inside + Math.round(coverRate * qty) };
+}
+
+// 數字欄位：可以直接打字、按 − ＋、或拉滑桿
+function NumberField({ id, label, hint, unit, value, onChange, limits, presets }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = (v) => { const n = snap(v, limits); onChange(n); setText(String(n)); };
+  return (
+    <div className="qt-num">
+      <div className="qt-num-head">
+        <label htmlFor={id}>{label}</label>
+        <span className="hint">{hint || `${money(limits.min)}–${money(limits.max)} ${unit}`}</span>
+      </div>
+      <div className="qt-num-row">
+        <button type="button" className="step" aria-label={`減少${label}`} onClick={() => commit(value - limits.step)}>−</button>
+        <div className="box">
+          <input
+            id={id} type="text" inputMode="numeric" value={text}
+            onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ""))}
+            onBlur={() => commit(text)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(text); } }}
+          />
+          <span className="unit">{unit}</span>
+        </div>
+        <button type="button" className="step" aria-label={`增加${label}`} onClick={() => commit(value + limits.step)}>＋</button>
+      </div>
+      <input
+        className="qt-range" type="range" aria-label={`${label}滑桿`}
+        min={limits.min} max={limits.max} step={limits.step} value={value}
+        onChange={(e) => onChange(+e.target.value)}
+      />
+      {presets && (
+        <div className="qt-presets">
+          {presets.map((n) => (
+            <button type="button" key={n} className={value === n ? "on" : ""} onClick={() => onChange(n)}>{money(n)}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Chips({ label, options, value, onChange, multi }) {
+  const on = (id) => (multi ? value.includes(id) : value === id);
+  const pick = (id) => onChange(multi ? (on(id) ? value.filter((x) => x !== id) : [...value, id]) : id);
+  return (
+    <div className="qt-field" role="group" aria-label={label}>
+      <div className="qt-label">{label}</div>
+      <div className="qt-chips">
+        {options.map((o) => (
+          <button type="button" key={o.id} className={"chip " + (on(o.id) ? "on" : "")} aria-pressed={on(o.id)} disabled={o.disabled} onClick={() => pick(o.id)}>
+            {o.dot && <span className={"color-dot " + o.dot}></span>}
+            <span>{o.label}</span>
+            {o.note && <small>{o.note}</small>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function QuoteTool({ onInquire }) {
+  const [color, setColor] = useState("bw");
+  const [methodRaw, setMethod] = useState("inkjet");
+  const [size, setSize] = useState("8k");
+  const [paper, setPaper] = useState("woodfree");
+  const [cover, setCover] = useState("cover");
+  const [extras, setExtras] = useState([]);
+  const [pages, setPages] = useState(128);
+  const [colorPagesRaw, setColorPages] = useState(16);
+  const [qty, setQty] = useState(PRICING.limits.qty.min);
+
+  // 混搭：另外填「其中彩色幾頁」，其餘算黑白
+  const mixed = color === "mix";
+  const hasColor = color !== "bw";
+  const pg = PRICING.limits.pages;
+  const colorLimits = { min: pg.step, max: pages - pg.step, step: pg.step };
+  const colorPages = Math.min(colorPagesRaw, colorLimits.max);
+  const find = (list, id) => list.find((x) => x.id === id);
+  const full = (o) => (o.note ? `${o.label} ${o.note}` : o.label);
+  const paperOpt = find(PRICING.papers, paper);
+  // 雪面銅西不能用彩色噴墨，選了就固定用雷射
+  const method = paperOpt.laserOnly ? "laser" : methodRaw;
+  const methodLabel = find(PRICING.colorMethods, method).label;
+  const est = estimate({ color, method, size, pages, colorPages, qty, paper, cover });
+  const colorLabel = mixed ? `${methodLabel} ${money(colorPages)} 頁＋黑白 ${money(pages - colorPages)} 頁` : hasColor ? methodLabel : "黑白";
+  const coverOpt = find(PRICING.covers, cover);
+  const pending = PRICING.extras.filter((x) => extras.includes(x.id)).map((x) => x.label);
+  const from = PRICING.from;
+  const tierPrice = (i) => {
+    if (!est) return "";
+    const bw = insidePrice("bw", size, paperOpt.cls, i), col = insidePrice(method, size, paperOpt.cls, i);
+    return mixed ? `彩 ${col}／黑 ${bw}` : `每面 ${hasColor ? col : bw} 元`;
+  };
+
+  const spec = [
+    "【線上估價規格】",
+    `尺寸：${full(find(PRICING.sizes, size))}`,
+    `內頁：${colorLabel}，共 ${money(pages)} 頁，紙張 ${full(paperOpt)}`,
+    `封面與裝訂：${coverOpt.label}`,
+    `其他加工：${pending.length ? pending.join("、") : "無"}`,
+    `數量：${money(qty)} 本`,
+    est ? `線上估價：NT$ ${money(est.total)}（每本約 ${money(est.total / qty)} 元）` : "線上估價：此尺寸需另行報價",
+  ].join("\n");
+
+  return (
+    <section className="quote-tool" id="quote">
+      <div className="container reveal">
+        <div className="qt-head">
+          <span className="eyebrow">Instant estimate</span>
+          <h2>Quick price <span className="serif">preview</span><span className="han">線上估價</span></h2>
+        </div>
+
+        <div className="qt-grid">
+          <div className="qt-form">
+            <div className="qt-group" role="group" aria-label="內頁">
+              <h3><span className="n">1</span>內頁</h3>
+              <div className="qt-fields">
+              <Chips label="印刷顏色" value={color} onChange={setColor}
+                options={[{ id: "bw", label: "黑白", dot: "bw" }, { id: "color", label: "彩色", dot: "color" }, { id: "mix", label: "混搭", dot: "mix", note: "部分彩色" }]} />
+              <Chips label="成品尺寸" value={size} onChange={setSize} options={PRICING.sizes} />
+              <Chips label="內頁紙張" value={paper} onChange={setPaper} options={PRICING.papers} />
+              {hasColor && (
+                <Chips label={paperOpt.laserOnly ? "彩色印刷方式（雪面銅西只能用彩色雷射）" : "彩色印刷方式"} value={method} onChange={setMethod}
+                  options={PRICING.colorMethods.map((m) => ({ ...m, disabled: paperOpt.laserOnly && m.id !== "laser" }))} />
+              )}
+              <NumberField id="qt-pages" label={mixed ? "總頁數（彩色加黑白）" : "頁數"} unit="頁" value={pages} onChange={setPages} limits={pg} />
+              {mixed && (
+                <NumberField id="qt-color-pages" label="其中彩色頁數" hint={`其餘 ${money(pages - colorPages)} 頁印黑白`} unit="頁" value={colorPages} onChange={setColorPages} limits={colorLimits} />
+              )}
+            </div></div>
+
+            <div className="qt-group" role="group" aria-label="封面與裝訂">
+              <h3><span className="n">2</span>封面與裝訂</h3>
+              <div className="qt-fields">
+              <Chips label="封面與裝訂" value={cover} onChange={setCover} options={PRICING.covers} />
+              <Chips label="其他加工（可複選，另行報價）" multi value={extras} onChange={setExtras} options={PRICING.extras} />
+            </div></div>
+
+            <div className="qt-group" role="group" aria-label="數量">
+              <h3><span className="n">3</span>數量</h3>
+              <div className="qt-fields">
+              <NumberField id="qt-qty" label="本數" unit="本" value={qty} onChange={setQty} limits={PRICING.limits.qty} presets={[10, 50, 100, 300, 500]} />
+              {est && (
+                <div className="qt-tiers" aria-label="數量級距">
+                  {from.map((f, i) => (
+                    <button type="button" key={f} className={i === est.tier ? "on" : ""} onClick={() => setQty(snap(f, PRICING.limits.qty))}>
+                      <span>{money(f)}{from[i + 1] ? `–${money(from[i + 1] - 2)}` : " 以上"} 本</span>
+                      <b>{tierPrice(i)}</b>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div></div>
+          </div>
+
+          <aside className="qt-slip" aria-live="polite">
+            <span className="crop tl"></span><span className="crop tr"></span>
+            <span className="crop bl"></span><span className="crop br"></span>
+            <div className="slip-head">
+              <span>估價單</span>
+              <span>線上速算</span>
+            </div>
+            <dl className="slip-lines">
+              <div>
+                <dt>內頁印刷<small>{mixed ? colorLabel : `${colorLabel} · ${money(pages)} 頁`} × {money(qty)} 本</small></dt>
+                <dd>{est ? money(est.inside) : "—"}</dd>
+              </div>
+              <div>
+                <dt>{coverOpt.label}<small>{est ? `每本 ${est.coverRate} 元 × ${money(qty)} 本` : "依尺寸另計"}</small></dt>
+                <dd>{est ? money(est.cover) : "—"}</dd>
+              </div>
+              {pending.length > 0 && (
+                <div className="pending">
+                  <dt>{pending.join("、")}<small>依規格另計，正式報價時確認</small></dt>
+                  <dd>—</dd>
+                </div>
+              )}
+            </dl>
+            <div className="slip-total">
+              <div className="lbl">預估金額（未稅）</div>
+              {est ? (<>
+                <div className="price"><span className="currency">NT$</span>{money(est.total)}{pending.length > 0 && <span className="plus"> 起</span>}</div>
+                <div className="each">每本約 <b>{money(est.total / qty)}</b> 元</div>
+              </>) : (<>
+                <div className="price">另行報價</div>
+                <div className="each">特殊尺寸請直接詢價，我們會依規格報價</div>
+              </>)}
+            </div>
+            <button type="button" className="btn btn-primary slip-cta" onClick={() => onInquire(spec)}>
+              用這份規格詢價 <span className="arr">→</span>
+            </button>
+            <p className="slip-note">
+              線上估價僅供參考，實際金額依檔案、紙張與加工而定。收到需求後，我們會在 1 個工作日內提供正式報價單。
+              也可以直接來電 <a href="tel:0222265720">02-2226-5720</a>。
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ───────── 聯絡我們 ─────────
+const MAIL = "yihappy.dp@gmail.com";
+// Google 地圖上的商家「倚樂數位印刷」（有評價、營業時間、導航），用 place id 指到同一家
+const PLACE_ID = "ChIJa6e3KiqoQjQRn_KmI7Mdiac";
+const PLACE_NAME = "倚樂數位印刷";
+const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(PLACE_NAME) + "&query_place_id=" + PLACE_ID;
+const ROUTE_URL = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(PLACE_NAME) + "&destination_place_id=" + PLACE_ID;
+// Google 地圖「分享 → 嵌入地圖」產生的網址：紅色圖釘直接標出店名
+const MAP_EMBED = "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1807.9!2d121.4856651!3d25.0050462!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3442a82a2ab7a76b%3A0xa7891db323a6f29f!2z5YCa5qiC5pW45L2N5Y2w5Yi3!5e0!3m2!1szh-TW!2stw!4v1797048890866!5m2!1szh-TW!2stw";
+
+// 現在是不是營業時間（台北時間，週一至週五 09:00–22:00）
+function openNow() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", weekday: "short", hour: "numeric", hour12: false }).formatToParts(new Date());
+  const get = (t) => parts.find((p) => p.type === t).value;
+  const h = +get("hour") % 24;
+  return !["Sat", "Sun"].includes(get("weekday")) && h >= 9 && h < 22;
+}
+
+// 詢問表單直接寄到公司信箱（FormSubmit）；信箱第一次收到表單時要先點啟用信
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/" + MAIL;
+// 點 Email 直接開 Gmail 的寫信畫面
+const GMAIL_URL = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(MAIL);
+const WANTS = ["教科書印刷", "數位短版印刷", "精裝平裝書籍", "企業形象印刷品", "客製化印刷服務", "還不確定"];
+
+function Contact({ spec, onClearSpec, services }) {
+  const [status, setStatus] = useState("idle"); // idle → sending → ok／fail
+  const [sent, setSent] = useState(null);       // 寄送失敗時保留內容，讓客戶可以改用 Email 寄
+  const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(null);
+  const [want, setWant] = useState(null);
+  useEffect(() => { try { setOpen(openNow()); } catch (e) {} }, []);
+  const picked = want || services[0] || WANTS[0];
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (status === "sending") return;
+    const data = new FormData(e.target);
+    const v = (k) => (data.get(k) || "").trim();
+    if (v("_honey")) return; // 給機器人填的隱藏欄位
+    const fields = {
+      姓名: v("name"), "公司／單位": v("company"), 電話: v("phone"), Email: v("email"),
+      想印什麼: picked, ...(spec ? { 估價規格: spec.split("\n").slice(1).join("\n") } : {}), 需求說明: v("message"),
+    };
+    const subject = `【網站詢價】${picked}／${v("company") || v("name")}`;
+    setSent({ subject, body: Object.entries(fields).map(([k, x]) => `${k}：${x}`).join("\n") });
+    setCopied(false);
+    setStatus("sending");
+    try {
+      const r = await fetch(FORM_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ _subject: subject, _template: "table", _captcha: "false", ...(v("email") ? { _replyto: v("email") } : {}), ...fields }),
+      });
+      const j = await r.json();
+      if (!r.ok || String(j.success) !== "true") throw new Error("send failed");
+      setStatus("ok");
+    } catch (err) {
+      setStatus("fail");
+    }
+  };
+
+  const copy = () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(sent.body).then(() => setCopied(true)).catch(() => {});
+  };
+
+  return (
+    <section id="contact" className="contact">
+      <div className="container">
+        <div className="section-head section-head--solo reveal">
+          <SecTitle en="Let's talk" zh="聯絡我們" />
+        </div>
+
+        <div className="talk reveal">
+          <div className="rows">
+            <h3>聯絡資訊</h3>
+            <a className="row" href="tel:0222265720">
+              <span className="k">電話</span>
+              <span className="v num">02-2226-5720</span>
+            </a>
+            <a className="row" href={GMAIL_URL} target="_blank" rel="noopener">
+              <span className="k">Email</span>
+              <span className="v">{MAIL}</span>
+            </a>
+            <a className="row" href={MAP_URL} target="_blank" rel="noopener">
+              <span className="k">地址</span>
+              <span className="v">新北市中和區中山路二段 530 號 4 樓之一 <i className="ext">↗</i></span>
+            </a>
+            <div className="row">
+              <span className="k">營業時間</span>
+              <span className="v hours">
+                <span>週一至週五 09:00–22:00</span>
+                {open !== null && <small><i className={"status " + (open ? "on" : "")}></i>{open ? "現在營業中" : "目前休息中"}</small>}
+              </span>
+            </div>
+            <figure className="map-frame">
+              <iframe
+                loading="lazy"
+                title="倚樂企業位置地圖"
+                referrerPolicy="strict-origin-when-cross-origin"
+                src={MAP_EMBED}
+              ></iframe>
+              <figcaption>
+                <span>Google 地圖上搜尋「倚樂數位印刷」</span>
+                <a href={ROUTE_URL} target="_blank" rel="noopener">規劃路線 <i className="ext">↗</i></a>
+              </figcaption>
+            </figure>
+            <p className="motto">急件加印、長期合作，或只是想問問怎麼印比較好，<br />都歡迎來電或留下需求。</p>
+          </div>
+
+          {status === "idle" || status === "sending" ? (
+            <form className="rows" onSubmit={submit}>
+              <h3>線上詢問</h3>
+              <label className="row">
+                <span className="k">姓名<em>必填</em></span>
+                <input type="text" name="name" autoComplete="name" required />
+              </label>
+              <label className="row">
+                <span className="k">公司／單位</span>
+                <input type="text" name="company" autoComplete="organization" />
+              </label>
+              <label className="row">
+                <span className="k">電話<em>必填</em></span>
+                <input type="tel" name="phone" autoComplete="tel" inputMode="tel" required />
+              </label>
+              <label className="row">
+                <span className="k">Email</span>
+                <input type="email" name="email" autoComplete="email" />
+              </label>
+              <div className="row" role="radiogroup" aria-label="想印什麼">
+                <span className="k">想印什麼</span>
+                <span className="wants">
+                  {WANTS.map((w) => (
+                    <button type="button" key={w} role="radio" aria-checked={picked === w} className={picked === w ? "on" : ""} onClick={() => setWant(w)}>{w}</button>
+                  ))}
+                </span>
+              </div>
+              {spec && (
+                <div className="row">
+                  <span className="k">估價規格<button type="button" className="drop" onClick={onClearSpec}>移除</button></span>
+                  <pre>{spec.split("\n").slice(1).join("\n")}</pre>
+                </div>
+              )}
+              <label className="row top">
+                <span className="k">需求說明{!spec && <em>必填</em>}</span>
+                <textarea
+                  name="message" required={!spec} rows="3"
+                  placeholder={spec ? "還有要補充的嗎？例如希望的交期、送貨地點" : "例如：A4 黑白 200 頁、膠裝、300 本，月底前交貨"}
+                ></textarea>
+              </label>
+              <input className="honey" type="text" name="_honey" tabIndex="-1" autoComplete="off" aria-hidden="true" />
+              <div className="send">
+                <span className="note">1 個工作日內回覆，報價不收費。</span>
+                <button type="submit" className="btn btn-primary" disabled={status === "sending"}>
+                  {status === "sending" ? "送出中…" : <span>送出詢問 <span className="arr">→</span></span>}
+                </button>
+              </div>
+            </form>
+          ) : status === "ok" ? (
+            <div className="rows done" role="status">
+              <h3>線上詢問</h3>
+              <div className="done-box">
+                <span className="seal" aria-hidden="true"><i>倚樂</i><b>已收件</b><i>RECEIVED</i></span>
+                <div className="done-text">
+                  <p className="big">已成功送出，謝謝您。</p>
+                  <p>
+                    我們收到您的詢問了，會在 1 個工作日內以電話或 Email 回覆。<br />
+                    急件歡迎直接來電 <a href="tel:0222265720">02-2226-5720</a>。
+                  </p>
+                </div>
+                <button type="button" className="btn btn-ghost" onClick={() => { setStatus("idle"); setSent(null); if (spec) onClearSpec(); }}>再填一份</button>
+              </div>
+            </div>
+          ) : (
+            <div className="rows" role="alert">
+              <h3>沒有送出成功</h3>
+              <div className="row top">
+                <span className="k">怎麼辦</span>
+                <span className="v small">
+                  可能是網路不穩，請再試一次。也可以把下面的內容直接寄到{" "}
+                  <a href={`mailto:${MAIL}?subject=${encodeURIComponent(sent.subject)}&body=${encodeURIComponent(sent.body)}`}>{MAIL}</a>，
+                  或來電 <a href="tel:0222265720">02-2226-5720</a>。
+                </span>
+              </div>
+              <div className="row top">
+                <span className="k">您填的內容</span>
+                <pre>{sent.body}</pre>
+              </div>
+              <div className="send">
+                <button type="button" className="btn btn-ghost" onClick={copy}>{copied ? "已複製 ✓" : "複製內容"}</button>
+                <button type="button" className="btn btn-primary" onClick={() => setStatus("idle")}>返回再試一次</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function App() {
@@ -696,11 +858,7 @@ function App() {
   const [quoteList,   setQuoteList]  = useState([]);
   const [modal,       setModal]      = useState(null);
   const [trayHidden,  setTrayHidden] = useState(true);
-  const [svc,         setSvc]        = useState("textbook");
-  const [colorMode,   setColorMode]  = useState("color");
-  const [pages,       setPages]      = useState(128);
-  const [qty,         setQty]        = useState(10);
-  const [formStatus,  setFormStatus] = useState("idle");
+  const [quoteSpec,   setQuoteSpec]  = useState(null); // 估價完帶去聯絡表單的規格
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
@@ -737,38 +895,11 @@ function App() {
     });
   };
 
-  const pageRateRange = colorMode === "bw" ? [0.25, 0.35] : [1, 1.8];
-  const [lo, hi] = pageRateRange.map((rate) => Math.round((pages * rate + 25) * qty));
-  const fmt = (n) => n.toLocaleString("en-US");
-
-  const handleContactSubmit = (e) => {
-    e.preventDefault();
-    const data = new FormData(e.target);
-    const body = [
-      "您好，我想詢問印刷服務：",
-      "",
-      `姓名：${data.get("name") || ""}`,
-      `公司：${data.get("company") || ""}`,
-      `電話：${data.get("phone") || ""}`,
-      `Email：${data.get("email") || ""}`,
-      `需求服務：${data.get("service") || ""}`,
-      "",
-      "需求描述：",
-      data.get("message") || ""
-    ].join("\n");
-
-    const subject = "【倚樂企業】網站詢問 from yihappy.com.tw";
-    window.location.href = `mailto:yihappy.dp@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setFormStatus("sent");
-    setTimeout(() => setFormStatus("idle"), 6000);
-  };
-
-
   return (
     <div>
       {/* NAV */}
       <nav className={"nav " + (scrolled ? "scrolled" : "")}>
-        <a className="brand" href={PAGE === "home" ? "#top" : "index.html"} aria-label="倚樂首頁">
+        <a className="brand" href={PAGE === "home" ? "#top" : "/"} aria-label="倚樂首頁">
           <div className="brand-mark brand-mark--nav">
             <img src="logo-new.png?v=pdf-logo-20260709" alt="倚樂" width="834" height="579" />
           </div>
@@ -779,7 +910,7 @@ function App() {
           <a href="process.html" className={PAGE === "process" ? "active" : ""}><span className="num">03</span>流程</a>
           <a href={`${HOME}#contact`}><span className="num">04</span>聯絡</a>
         </div>
-        <a href={`${HOME}#contact`} className="btn btn-primary btn-sm">立即報價 <span className="arr">→</span></a>
+        <a href={`${HOME}#quote`} className="btn btn-primary btn-sm">線上估價 <span className="arr">→</span></a>
       </nav>
 
       {PAGE === "home" && (<>
@@ -828,7 +959,7 @@ function App() {
       <section id="products" className="products">
         <div className="container">
           <div className="svc-head reveal">
-            <h2>Our <span className="serif">services</span></h2>
+            <SecTitle en="Our services" zh="印刷服務" />
             <p>五大服務皆由廠內職人全程把關。點卡片看細節，或直接加入報價清單。</p>
           </div>
         </div>
@@ -873,141 +1004,9 @@ function App() {
         </div>
       </section>
 
-      {/* QUOTE TOOL */}
-      <section className="quote-tool">
-        <div className="container reveal">
-          <span className="eyebrow" style={{ color: "rgba(244,239,230,0.6)" }}>Instant estimate · 即時估價</span>
-          <h2 style={{ marginTop: 28 }}>
-            Quick price <span className="serif">preview</span>
-            <span className="han">線上預估，三十秒</span>
-          </h2>
-          <div className="qt-grid">
-            <div className="qt-controls">
-              <div className="field">
-                <label>選擇服務 · Service Type</label>
-                <div className="opts">
-                  {PRODUCTS.map(p => (
-                    <button key={p.id} className={"opt " + (svc === p.id ? "active" : "")} onClick={() => setSvc(p.id)}>
-                      {p.zh}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="field">
-                <label>顏色 · Color</label>
-                <div className="opts">
-                  <button className={"opt " + (colorMode === "color" ? "active" : "")} onClick={() => setColorMode("color")}>
-                    <span className="color-dot color"></span>
-                    彩色
-                  </button>
-                  <button className={"opt " + (colorMode === "bw" ? "active" : "")} onClick={() => setColorMode("bw")}>
-                    <span className="color-dot bw"></span>
-                    黑白
-                  </button>
-                </div>
-              </div>
-              <div className="field">
-                <label>頁數 · Pages</label>
-                <div className="qty">
-                  <input type="range" min="16" max="1312" step="2" value={pages} onChange={e => setPages(+e.target.value)} />
-                  <span className="v">{fmt(pages)}頁</span>
-                </div>
-              </div>
-              <div className="field">
-                <label>數量 · Quantity (本 / Copies)</label>
-                <div className="qty">
-                  <input type="range" min="10" max="2000" step="2" value={qty} onChange={e => setQty(+e.target.value)} />
-                  <span className="v">{fmt(qty)}</span>
-                </div>
-              </div>
-            </div>
-            <div className="qt-result">
-              <div className="lbl">預估價格區間 · Estimated Range</div>
-              <div className="price">
-                <span className="currency">NT$</span>{fmt(lo)}<span className="dash">—</span>{fmt(hi)}
-              </div>
-              <p className="price-note">
-                此為線上速算僅供參考。彩色每面 NT$1–1.8，黑白每面 NT$0.25–0.35，每本加計 25 元成書費。
-                完成詳細需求後，我們將於 1 個工作日內提供正式報價單。
-              </p>
-              <a href="#contact" className="btn btn-primary">取得正式報價 <span className="arr">→</span></a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <QuoteTool onInquire={(spec) => { setQuoteSpec(spec); document.querySelector("#contact").scrollIntoView({ behavior: "smooth" }); }} />
 
-      {/* CONTACT */}
-      <section id="contact" className="contact">
-        <div className="container">
-          <div className="section-head reveal">
-            <h2>Let's <span className="serif">talk</span><span className="han">聯絡我們</span></h2>
-            <p className="lede">
-              無論是緊急加印、長期合作或單純的工藝諮詢，
-              都歡迎來電或填寫表單，我們將於 1 個工作日內回覆。
-            </p>
-          </div>
-          <div className="contact-grid reveal">
-            <div>
-              <div className="contact-info">
-                <div className="row"><span className="k">Address</span><span className="v">新北市中和區中山路二段 530 號 4 樓之一</span></div>
-                <div className="row"><span className="k">Phone</span><span className="v"><a href="tel:0222265720">02 · 2226 · 5720</a></span></div>
-                <div className="row"><span className="k">Hours</span><span className="v">週一至週五 · 09:00 – 22:00</span></div>
-                <div className="row"><span className="k">Email</span><span className="v"><a href="mailto:yihappy.dp@gmail.com">yihappy.dp@gmail.com</a></span></div>
-              </div>
-              <div className="map-frame">
-                <iframe
-                  loading="lazy"
-                  title="倚樂企業位置地圖"
-                  src="https://www.google.com/maps?q=新北市中和區中山路二段530號&output=embed"
-                ></iframe>
-              </div>
-            </div>
-
-            <form className="form" onSubmit={handleContactSubmit}>
-              <div className="field">
-                <label>姓名 · Name</label>
-                <input type="text" name="name" required />
-              </div>
-              <div className="field">
-                <label>公司 · Company</label>
-                <input type="text" name="company" placeholder="" />
-              </div>
-              <div className="field">
-                <label>電話 · Phone</label>
-                <input type="tel" name="phone" required placeholder="" />
-              </div>
-              <div className="field">
-                <label>Email</label>
-                <input type="email" name="email" required placeholder="" />
-              </div>
-              <div className="field full">
-                <label>需求服務 · Service</label>
-                <select name="service">
-                  <option>教科書印刷</option>
-                  <option>數位短版印刷</option>
-                  <option>精裝平裝書籍</option>
-                  <option>企業形象印刷品</option>
-                  <option>客製化服務</option>
-                </select>
-              </div>
-              <div className="field full">
-                <label>需求描述 · Project Details</label>
-                <textarea name="message" required placeholder="尺寸、數量、紙張、裝幀方式、期望交期⋯⋯" rows="4"></textarea>
-              </div>
-              <div className="form-submit">
-                <span className="note">
-                  {formStatus === "sent"   ? "已開啟 Email 草稿，請確認後寄出。" :
-                   formStatus === "error"  ? "⚠️ 送出失敗，請稍後再試。" :
-                   "送出後將開啟 Email 草稿 · 報價單免費"}
-                </span>
-                <button type="submit" className="btn btn-primary" disabled={formStatus === "sending"}>
-                  {formStatus === "sending" ? "送出中..." : formStatus === "sent" ? "已開啟 ✓" : <span>送出詢問 <span className="arr">→</span></span>}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
+      <Contact spec={quoteSpec} onClearSpec={() => setQuoteSpec(null)} services={PRODUCTS.filter((p) => quoteList.includes(p.id)).map((p) => p.zh)} />
 
       </>)}
 
@@ -1016,19 +1015,19 @@ function App() {
       <section id="process" className="process process-page">
         <div className="container">
           <div className="section-head reveal">
-            <h2>Our <span className="serif">process</span><span className="han">服務流程</span></h2>
+            <SecTitle en="Our process" zh="服務流程" />
             <p className="lede">五個階段，全程透明。從頭到尾負責到底，有問題一定找得到人。往下捲動，一步一步看。</p>
           </div>
         </div>
-        <ProcessFlow />
+        <ProcessJourney />
       </section>
 
       <section className="page-cta">
         <div className="container reveal">
           <p className="lead">從需求洽談到出貨，我們負責到底，一定找得到人。</p>
           <div className="about-actions">
-            <a href="index.html#contact" className="btn btn-primary">索取報價 <span className="arr">→</span></a>
-            <a href="index.html#products" className="btn btn-ghost">查看服務</a>
+            <a href="/#contact" className="btn btn-primary">索取報價 <span className="arr">→</span></a>
+            <a href="/#products" className="btn btn-ghost">查看服務</a>
           </div>
         </div>
       </section>
@@ -1039,7 +1038,7 @@ function App() {
       {/* ABOUT */}
       <section id="about" className="container about-page">
         <div className="section-head section-head--solo reveal">
-          <h2>About <span className="serif">us</span><span className="han">關於倚樂</span></h2>
+          <SecTitle en="About us" zh="關於倚樂" />
         </div>
         <div className="about-grid">
           <figure className="hero-print about-print reveal">
@@ -1070,8 +1069,8 @@ function App() {
               一條龍服務讓您能直接與印務、裝幀師傅溝通，交期掌握更快，也避免層層轉手帶來的延誤與誤差。
             </p>
             <div className="about-actions">
-              <a href="index.html#products" className="btn btn-primary">查看服務 <span className="arr">→</span></a>
-              <a href="index.html#contact" className="btn btn-ghost">聯絡我們</a>
+              <a href="/#products" className="btn btn-primary">查看服務 <span className="arr">→</span></a>
+              <a href="/#contact" className="btn btn-ghost">聯絡我們</a>
             </div>
           </div>
         </div>
@@ -1082,38 +1081,16 @@ function App() {
       {/* FOOTER */}
       <footer className="footer">
         <div className="container">
-          <div className="footer-grid">
-            <div className="logo-block">
-              <div className="footer-brand">
-                <img className="footer-logo" src="logo-new.png?v=pdf-logo-20260709" alt="倚樂 CTP、依需印刷、數位直噴、平面設計" width="834" height="579" />
-              </div>
-              <p>自 2009 年起深耕教科書與精緻書籍印刷。以實在的品質與一站式服務，成為您長期信賴的印刷夥伴。</p>
-            </div>
-            <div className="col">
-              <h4>Services</h4>
-              <a href={`${HOME}#products`}>教科書印刷</a>
-              <a href={`${HOME}#products`}>數位短版印刷</a>
-              <a href={`${HOME}#products`}>精裝平裝書籍</a>
-              <a href={`${HOME}#products`}>企業形象</a>
-              <a href={`${HOME}#products`}>客製化服務</a>
-            </div>
-            <div className="col">
-              <h4>Company</h4>
-              <a href="about.html">關於我們</a>
-              <a href="process.html">服務流程</a>
-              <a href={`${HOME}#contact`}>聯絡我們</a>
-            </div>
-            <div className="col">
-              <h4>Contact</h4>
-              <p>新北市中和區中山路二段 530 號 4 樓之一</p>
-              <p>02-22265720</p>
-              <p>yihappy.dp@gmail.com</p>
-            </div>
+          <div className="footer-main">
+            <a className="footer-brand" href="/">
+              <img className="footer-logo" src="logo-new.png?v=pdf-logo-20260709" alt="倚樂 CTP、依需印刷、數位直噴、平面設計" width="834" height="579" />
+            </a>
+            <address className="footer-info">
+              <span>新北市中和區中山路二段 530 號 4 樓之一</span>
+              <span><a href="tel:+886222265720">02-2226 5720</a><i>·</i><a href="mailto:yihappy.dp@gmail.com">yihappy.dp@gmail.com</a></span>
+            </address>
           </div>
-          <div className="footer-bottom">
-            <div>© 2009–2026 Yi Happy Co., Ltd. All rights reserved.</div>
-            <div>Made with care in Zhonghe, Taiwan</div>
-          </div>
+          <div className="footer-bottom">© 2009–2026 倚樂 Yi Happy Co., Ltd.</div>
         </div>
       </footer>
 

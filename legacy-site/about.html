@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>關於倚樂 | 倚樂企業有限公司 Yi Happy Co., Ltd.</title>
+  <title>關於倚樂｜新北中和的教科書與書籍印刷廠｜倚樂企業</title>
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <meta name="description" content="倚樂企業有限公司自 2009 年於新北中和創立，從出版印刷起步，專注教科書與書籍印刷。自有印刷、輪轉機、裝訂與後加工全產線，一條龍服務。" />
-  <meta name="keywords" content="倚樂企業,數位印刷,教科書印刷,教材製作,印刷服務,台灣印刷,精裝書,Yi Happy,digital printing,textbook printing,Taiwan,中和印刷" />
-  <meta property="og:title" content="關於倚樂 | 倚樂企業有限公司" />
-  <meta property="og:description" content="自 2009 年起深耕教科書與精緻書籍印刷。高品質、一站式服務，成為您長期信賴的印刷夥伴。" />
+  <meta name="description" content="倚樂企業有限公司 2009 年創立於新北中和，從出版印刷起步，專注教科書與書籍印刷。自有印刷、輪轉機、裝訂與後加工產線，從打樣到出貨一條龍服務。" />
+  <meta name="keywords" content="教科書印刷,書籍印刷,少量印書,數位印刷,教材印刷,膠裝,騎馬釘,線膠裝,POD 依需印刷,印刷估價,中和印刷,新北印刷廠,倚樂企業,Yi Happy" />
+  <meta property="og:title" content="關於倚樂｜新北中和的教科書與書籍印刷廠｜倚樂企業" />
+  <meta property="og:description" content="2009 年創立於新北中和，專注教科書與書籍印刷，自有印刷、裝訂與後加工產線。" />
   <meta property="og:url" content="https://yihappy.com.tw/about.html" />
+  <meta property="og:image" content="https://yihappy.com.tw/media/rotary-loop.jpg" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="zh_TW" />
   <meta property="og:site_name" content="倚樂企業有限公司 Yi Happy" />
@@ -26,19 +27,72 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261214a" />
+  <style>
+    /* 載入畫面：程式載入前就顯示，畫面準備好後淡出（樣式直接寫在這裡，不用等 styles.css） */
+    #loader { position: fixed; inset: 0; z-index: 1000; background: #F4EFE6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; transition: opacity .8s ease, visibility .8s ease; }
+    #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    #loader .ld-mark { position: relative; padding: 26px 34px; }
+    #loader .ld-mark img { display: block; width: 148px; height: auto; }
+    #loader .ld-mark i { position: absolute; width: 12px; height: 12px; border: 0 solid rgba(28,26,23,0.45); }
+    #loader .ld-mark i:nth-of-type(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+    #loader .ld-mark i:nth-of-type(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+    #loader .ld-mark i:nth-of-type(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+    #loader .ld-mark i:nth-of-type(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+    #loader .ld-bar { width: 168px; height: 1px; background: rgba(28,26,23,0.16); overflow: hidden; }
+    #loader .ld-bar::after { content: ""; display: block; width: 40%; height: 100%; background: #CC0029; animation: ld-run 1.5s cubic-bezier(.6,0,.3,1) infinite; }
+    #loader .ld-text { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; font-size: 14px; letter-spacing: 0.42em; text-indent: 0.42em; color: #3a3631; }
+    #loader .ld-slow { position: absolute; bottom: 12vh; left: 0; right: 0; text-align: center; font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; font-size: 13px; letter-spacing: 0.08em; color: #6b655d; opacity: 0; animation: ld-slow .6s ease 10s forwards; }
+    #loader .ld-slow a { color: #CC0029; }
+    @keyframes ld-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @keyframes ld-slow { to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #loader .ld-bar::after { animation: none; width: 100%; } }
+  </style>
+  <noscript><style>#loader { display: none; }</style></noscript>
+  <script>
+    // 畫面一畫出來就把載入畫面淡出。寫在這裡而不是 app.jsx，瀏覽器留著舊版 app.jsx 時也照樣會消失
+    document.addEventListener("DOMContentLoaded", function () {
+      var root = document.getElementById("root"), el = document.getElementById("loader");
+      if (!root || !el) return;
+      // 載入畫面至少顯示 1.5 秒（從開始載入起算），再用 0.8 秒淡出，太快閃過會看不清楚
+      var hide = function () {
+        setTimeout(function () { el.classList.add("done"); setTimeout(function () { el.remove(); }, 1000); }, Math.max(0, 1500 - performance.now()));
+      };
+      var ready = function () { return !!root.querySelector(":scope > :not(noscript)"); };
+      if (ready()) return hide();
+      var mo = new MutationObserver(function () { if (ready()) { mo.disconnect(); hide(); } });
+      mo.observe(root, { childList: true });
+    });
+  </script>
 </head>
 <body>
-<div id="root"></div>
+<div id="loader" aria-hidden="true">
+  <div class="ld-mark"><i></i><i></i><i></i><i></i><img src="logo-new.png?v=pdf-logo-20260709" alt="" width="834" height="579" /></div>
+  <div class="ld-bar"></div>
+  <div class="ld-text">印前準備中</div>
+  <div class="ld-slow">載入比較久，請重新整理，或直接來電 <a href="tel:0222265720">02-2226-5720</a></div>
+</div>
+<div id="root">
+<noscript>
+<main class="static">
+  <!-- 瀏覽器或搜尋引擎不執行程式時才會用到的文字內容，一般訪客看不到 -->
+  <h1>關於倚樂企業有限公司</h1>
+  <p>自 2009 年於新北中和創立以來，我們從出版印刷起步，逐步專注於教科書與書籍印刷。廠區自有印刷、輪轉機、裝訂與後加工全產線，從打樣到出貨一條龍服務。</p>
+  <h2>聯絡倚樂</h2>
+  <p>電話 <a href="tel:0222265720">02-2226-5720</a>，Email <a href="mailto:yihappy.dp@gmail.com">yihappy.dp@gmail.com</a>，地址：新北市中和區中山路二段 530 號 4 樓之一。營業時間週一至週五 09:00–22:00。</p>
+  <p><a href="/">首頁</a>｜<a href="/about.html">關於倚樂</a>｜<a href="/process.html">服務流程</a></p>
+</main>
+</noscript>
+</div>
 
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
 
 <script>window.PAGE = "about";</script>
-<script type="text/babel" src="app.jsx"></script>
+<script type="text/babel" src="app.jsx?v=20261214a"></script>
 
 </body>
 </html>
