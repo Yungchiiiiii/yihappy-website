@@ -530,6 +530,7 @@ function ProcessScroller() {
 // 沒有時間軸線和步驟數字；鏡頭有最高速度，滑再快也是順順地播過去，不會跳過
 const HJ_STEP = [0, 640];  // 場景之間在大畫面上的距離：直向往下排，鏡頭移動的方向和手指滑的方向一致
 const HJ_FX = { mark: true };
+const hjGlide = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); }; // 起步和停下都更柔的緩動
 function ProcessJourney() {
   const wrap = React.useRef(null);
 
@@ -562,14 +563,14 @@ function ProcessJourney() {
       L = { vw, vh, k, ax: wide ? vw * 0.65 : vw * 0.5, ay: wide ? vh * 0.55 : vh * 0.68, top, span: Math.max(1, W.offsetHeight - vh) };
     }
     const targetP = () => clamp((scrollY - L.top) / L.span) * N;
-    const rawOf = (i, p) => clamp((p - i + 0.16) / 0.98); // 第 i 個場景自己的進度：鏡頭還在往這一景移動時就開始畫，銜接才不會空一段
+    const rawOf = (i, p) => clamp((p - i + 0.22) / 0.94); // 第 i 個場景自己的進度：鏡頭還在往這一景移動時就開始畫，銜接才不會空一段
     function camOf(p) {
       const i = Math.min(N - 1, Math.floor(p)), f = p - i;
       const at = (j, r) => { const c = camAt(HP_CAM[j], r); return [c[0] + j * HJ_STEP[0], c[1] + j * HJ_STEP[1], c[2]]; };
-      if (i === N - 1 || f <= 0.82) return at(i, rawOf(i, p));
-      // 換場：從這一景的全景滑到下一景的起點，中間稍微拉遠一點，像攝影機橫移
-      const a = at(i, 1), b = at(i + 1, rawOf(i + 1, i + 1)), u = eio((f - 0.82) / 0.18);
-      return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), a[2] * Math.pow(b[2] / a[2], u) * (1 - 0.16 * Math.sin(Math.PI * u))];
+      if (i === N - 1 || f <= 0.72) return at(i, rawOf(i, p));
+      // 換場：從這一景的全景平順地移到下一景的起點。移動放慢、不做額外的拉遠，避免畫面彈一下
+      const a = at(i, 1), b = at(i + 1, rawOf(i + 1, i + 1)), u = hjGlide((f - 0.72) / 0.28);
+      return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), a[2] * Math.pow(b[2] / a[2], u)];
     }
 
     let p = 0, camKey = "", lastT = 0, raf = 0, running = false, idle = 0, cueOn = false;
@@ -579,15 +580,15 @@ function ProcessJourney() {
       const t = targetP();
       if (reduce) p = t;
       else {
-        // 跟著捲動走，但有最高速度：往下最快約 3.6 秒一景，往回可以快一點
-        const want = (t - p) * Math.min(1, dt * 7), cap = dt / (t > p ? 3.6 : 1.1);
+        // 跟著捲動走，但有最高速度：往下最快約 6.4 秒一景（景內的推近、換場才不會太急），往回可以快一點
+        const want = (t - p) * Math.min(1, dt * 7), cap = dt / (t > p ? 6.4 : 1.6);
         p += clamp(want, -cap, cap);
         if (Math.abs(t - p) < 0.0004) p = t;
       }
       for (let i = 0; i < N; i++) {
         const r = Math.round(rawOf(i, p) * 5000) / 5000;
         if (parts[i] && r !== drawn[i]) { drawn[i] = r; hpAnimate(parts[i], i, r, HJ_FX, true, pinOf[i]); }
-        const on = p >= i - 0.07 && (i === N - 1 || p < i + 0.85);
+        const on = p >= i - 0.1 && (i === N - 1 || p < i + 0.76);
         if (on !== textOn[i]) { textOn[i] = on; texts[i].classList.toggle("on", on); }
       }
       const [x, y, s] = camOf(p), z = L.k * s;
@@ -603,7 +604,7 @@ function ProcessJourney() {
     const setCue = (v) => { if (v !== cueOn) { cueOn = v; cue.classList.toggle("show", v); } };
     const armCue = (ms) => { clearTimeout(idle); idle = setTimeout(() => setCue(!running && inView() && p < N - 0.05), ms); };
     const next = () => {
-      const to = Math.min(N, Math.floor(p + 0.2) + (p < N - 1 ? 0.84 : 1));
+      const to = Math.min(N, Math.floor(p + 0.3) + (p < N - 1 ? 0.72 : 1));
       scrollTo({ top: L.top + L.span * (to / N), behavior: reduce ? "auto" : "smooth" });
     };
     cue.addEventListener("click", next);
