@@ -329,8 +329,10 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 /* 一鏡到底（.hj）：畫面固定，捲動決定播到哪一景，每一景固定播 4 秒；每一景的捲動距離是 150vh */
 .hj { position: relative; height: calc(5 * 150vh + 100vh); height: calc(5 * 150svh + 100svh); }
 .hj-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.hj-world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hj .hj-scene svg { width: 640px; height: 400px; max-height: none; }
+.hj-world { position: absolute; inset: 0; overflow: hidden; }
+.hj-cam { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.hj .hj-scene { position: absolute; width: 640px; height: 400px; max-height: none; display: block; will-change: auto; }
+.hj .hj-scene svg { display: block; width: 640px; height: 400px; max-height: none; }
 .hj-stage::before { content: ""; position: absolute; z-index: 1; pointer-events: none; top: 0; bottom: 0; left: 0; width: 46%; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.09  0 0 0 0 0.07  0 0 0 0.033 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), var(--paper); -webkit-mask-image: linear-gradient(to right, #000 58%, transparent); mask-image: linear-gradient(to right, #000 58%, transparent); }
 .hj-texts { position: absolute; z-index: 2; left: max(var(--pad-x), calc((100vw - var(--maxw)) / 2 + var(--pad-x))); top: 50%; width: min(30vw, 420px); }
 .hj-text { position: absolute; left: 0; top: 0; width: 100%; transform: translateY(-50%); pointer-events: none; }
