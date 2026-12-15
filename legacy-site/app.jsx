@@ -433,8 +433,20 @@ const snap = (v, { min, max, step }) => {
 const marked = (price, rate) => Math.round(price * (rate || 1) * 100 + 1e-6) / 100;
 const insidePrice = (kind, size, cls, tier) => marked(kind === "bw" ? PRICING.inside.bw[size][cls][tier] : PRICING.inside[kind][size][tier], PRICING.markup && PRICING.markup.inside);
 
-// 封面、裝訂、加工逐項計價：price 是數字或四段級距陣列；null 代表線上不計價
-const itemRate = (o, tier) => (o.price == null ? null : marked(Array.isArray(o.price) ? o.price[tier] : o.price, PRICING.markup && PRICING.markup.cover));
+// 封面、裝訂、加工：price 是數字或四段級距陣列；net 的不乘加成
+const itemRate = (o, tier) => {
+  const p = Array.isArray(o.price) ? o.price[tier] : o.price;
+  return o.net ? p : marked(p, PRICING.markup && PRICING.markup.cover);
+};
+
+// 按鈕分開選，計價時遇到 ERP 組合（封面＋膠裝、封面＋膠裝＋上膜）就用組合價
+function bookItems(binding, finishes) {
+  const lam = finishes.includes("lam");
+  const pkg = PRICING.packages.find((x) => x.binding === binding && x.lam === lam);
+  const parts = pkg ? [pkg] : [PRICING.cover, PRICING.bindings.find((x) => x.id === binding)];
+  const rest = PRICING.finishes.filter((x) => finishes.includes(x.id) && !(pkg && x.id === "lam"));
+  return [...parts, ...rest];
+}
 
 function estimate({ color, method, size, pages, colorPages, qty, paper, items }) {
   if (!PRICING.inside.bw[size]) return null;
@@ -444,7 +456,8 @@ function estimate({ color, method, size, pages, colorPages, qty, paper, items })
   const cp = color === "color" ? pages : color === "bw" ? 0 : Math.min(colorPages, pages);
   const bw = insidePrice("bw", size, cls, tier), col = insidePrice(method, size, cls, tier);
   const inside = Math.round((cp * col + (pages - cp) * bw) * qty);
-  const lines = items.filter((o) => o.price != null).map((o) => {
+  const lines = items.map((o) => {
+    if (o.flat != null) return { label: o.label, flat: o.flat, amount: o.flat };
     const rate = itemRate(o, tier);
     return { label: o.label, rate, amount: Math.round(rate * qty) };
   });
@@ -535,12 +548,11 @@ function QuoteTool({ onInquire }) {
   const methodLabel = find(PRICING.colorMethods, method).label;
   const bindingOpt = find(PRICING.bindings, binding);
   const finishOpts = PRICING.finishes.filter((x) => finishes.includes(x.id));
-  const items = [PRICING.cover, bindingOpt, ...finishOpts];
+  const items = bookItems(binding, finishes);
   const est = estimate({ color, method, size, pages, colorPages, qty, paper, items });
   const colorLabel = mixed ? `${methodLabel} ${money(colorPages)} 頁＋黑白 ${money(pages - colorPages)} 頁` : hasColor ? methodLabel : "黑白";
-  // 沒有線上價格的項目（例如騎馬釘、燙金），估價單列為另行報價
-  const pending = items.filter((x) => x.price == null).map((x) => x.label);
-  const withNote = (list) => list.map((o) => (o.price == null ? { ...o, note: "另行報價" } : o));
+  const pending = [];
+  const withNote = (list) => list.map((o) => (o.flat != null ? { ...o, note: `整筆 ${money(o.flat)} 元` } : o));
   const from = PRICING.from;
   const tierPrice = (i) => {
     if (!est) return "";
@@ -629,7 +641,7 @@ function QuoteTool({ onInquire }) {
               </div>
               {est ? est.lines.map((l) => (
                 <div key={l.label}>
-                  <dt>{l.label}<small>每本 {l.rate} 元 × {money(qty)} 本</small></dt>
+                  <dt>{l.label}<small>{l.flat != null ? "整筆固定，不分本數" : `每本 ${l.rate} 元 × ${money(qty)} 本`}</small></dt>
                   <dd>{money(l.amount)}</dd>
                 </div>
               )) : (

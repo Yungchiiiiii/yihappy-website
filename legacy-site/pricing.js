@@ -63,20 +63,25 @@ window.YH_PRICING = {
       "32k": [0.61, 0.56, 0.53, 0.51],
     },
   },
-  // 封面、裝訂與加工全部單項計價，都是「每本」單價（未稅），網站顯示時乘上 markup.cover。
+  // 封面、裝訂與加工：按鈕分開選，計價時遇到 ERP 的組合就用組合價。都是「每本」單價（未稅）。
   // price 可以是一個數字（不分本數），或四個數字對應上面 from 的四段級距。
-  // price: null 代表線上不計價，估價單顯示「另行報價」。
-  // 單項價格來源：ERP C 級「只印封面 7、只做膠裝 10、只上膜 6」（固定價，不分級距）。
+  // 標 net: true 的是老闆直接給網站的價格，不乘 markup；其他是 ERP C 級價，乘 markup.cover。
+  // flat 是不管本數、整筆加一次的固定金額。
+  // ERP C 級單項：只印封面 7、只上膜 6（固定價）。
   cover: { label: "封面印刷", price: 7 },
   // 裝訂：二選一
   bindings: [
-    { id: "perfect", label: "膠裝",   price: 10 },
-    { id: "saddle",  label: "騎馬釘", price: null },
+    { id: "perfect", label: "膠裝" },                          // 價格見下面 packages
+    { id: "saddle",  label: "騎馬釘", price: 3, net: true },   // 2026-12-15 老闆：一本 3 塊
   ],
   // 其他加工：可複選
   finishes: [
-    { id: "foil", label: "燙金",   price: null },
-    { id: "spot", label: "局部光", price: null },
+    { id: "spot", label: "局部光", flat: 3000, net: true },    // 2026-12-15 老闆：不管本數一次加 3000
     { id: "lam",  label: "上膜",   price: 6 },
+  ],
+  // 膠裝一律跟封面一起算 ERP 組合價（含級距）；lam 代表有沒有選上膜
+  packages: [
+    { binding: "perfect", lam: false, label: "封面＋膠裝",       price: [15, 15, 13, 10] },
+    { binding: "perfect", lam: true,  label: "封面＋膠裝＋上膜", price: [20, 20, 16, 13] },
   ],
 };
