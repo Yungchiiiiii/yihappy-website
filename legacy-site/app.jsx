@@ -1,4 +1,4 @@
-const { useState, useEffect } = React;
+const { useState, useEffect, useRef } = React;
 
 // 多頁：index.html 首頁（網址一律寫 /）、about.html 關於倚樂、process.html 服務流程，共用這份程式和 styles.css
 const PAGE = window.PAGE || "home";
@@ -504,6 +504,14 @@ function Chips({ label, options, value, onChange, multi }) {
   );
 }
 
+// 估價單上的墨墨（畫法在 momo-stack.js）
+function MomoSlip({ mode, tier }) {
+  const box = useRef(null), stack = useRef(null);
+  useEffect(() => { if (window.MomoStack && box.current) stack.current = window.MomoStack(box.current, "media/momo/"); }, []);
+  useEffect(() => { if (stack.current) stack.current.set({ mode, tier }); }, [mode, tier]);
+  return <div className="slip-momo" ref={box}></div>;
+}
+
 function QuoteTool({ onInquire }) {
   const [color, setColor] = useState("bw");
   const [methodRaw, setMethod] = useState("inkjet");
@@ -513,7 +521,9 @@ function QuoteTool({ onInquire }) {
   const [extras, setExtras] = useState([]);
   const [pages, setPages] = useState(128);
   const [colorPagesRaw, setColorPages] = useState(16);
-  const [qty, setQty] = useState(PRICING.limits.qty.min);
+  const [qty, setQtyRaw] = useState(PRICING.limits.qty.min);
+  const [touched, setTouched] = useState(false); // 訪客動過本數後，墨墨才開始接書
+  const setQty = (n) => { setTouched(true); setQtyRaw(n); };
 
   // 混搭：另外填「其中彩色幾頁」，其餘算黑白
   const mixed = color === "mix";
@@ -640,8 +650,8 @@ function QuoteTool({ onInquire }) {
               </>)}
               {est && <div className="next">{nextTier}</div>}
               </div>
-              {/* 吉祥物隨本數換動作：少量抱一本、越多搬越多，最高級距被書壓扁；特殊尺寸發呆 */}
-              <img className="slip-momo" src={`media/momo/momo-quote-${est ? est.tier + 1 : "special"}.svg?v=20261215a`} alt="" width="424" height="470" />
+              {/* 吉祥物：還沒動本數時坐著；每跨一個級距書就從上面掉下來，最高級距被壓扁；特殊尺寸發呆 */}
+              <MomoSlip mode={!est ? "special" : touched ? "books" : "idle"} tier={est ? est.tier : 0} />
             </div>
             <button type="button" className="btn btn-primary slip-cta" onClick={() => onInquire(spec)}>
               用這份規格詢價 <span className="arr">→</span>
