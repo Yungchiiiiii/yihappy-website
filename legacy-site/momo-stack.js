@@ -63,7 +63,7 @@
         var flat = o.mode === "books" && o.tier >= 3;
         var n = o.mode === "books" ? COUNT[Math.min(o.tier, 3)] : 0;
         var p = o.mode === "special" ? "quote-special" : o.mode === "idle" ? "stack-sit" : flat ? "stack-flat" : "stack-hold";
-        if (p !== cur) { pose.setAttribute("href", base + "momo-" + p + ".webp?v=20261215hd"); cur = p; }
+        if (p !== cur) { pose.setAttribute("href", base + "momo-" + p + ".webp?v=20261215clean"); cur = p; }
         // 本數變少：多的書直接拿掉
         while (books.childNodes.length > n) books.removeChild(books.lastChild);
         for (var i = 0; i < books.childNodes.length; i++) place(books.childNodes[i], i, flat);
