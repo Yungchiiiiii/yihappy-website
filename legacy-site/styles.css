@@ -483,11 +483,9 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .done-box a { color: var(--accent); }
 /* 像印章蓋在單子上 */
 .done-box { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 28px 40px; }
-.done-box .done-text { flex: 1 1 calc(100% - 180px); min-width: 240px; }
-.done-box .btn { margin-left: 172px; }
-.done-box .seal { width: 132px; height: 132px; flex-shrink: 0; border: 2px solid var(--accent); border-radius: 50%; outline: 1px solid var(--accent); outline-offset: -8px; color: var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transform: rotate(-9deg); }
-.done-box .seal b { font-size: 26px; font-weight: 600; letter-spacing: 0.14em; margin-right: -0.14em; padding: 3px 0; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
-.done-box .seal i { font-style: normal; font-size: 11px; letter-spacing: 0.22em; margin-right: -0.22em; }
+.done-box .done-text { flex: 1 1 calc(100% - 200px); min-width: 240px; }
+.done-box .btn { margin-left: 190px; }
+.done-box .done-momo { width: 168px; height: 168px; flex-shrink: 0; margin: -14px -8px -14px -10px; }
 .map-frame { margin: 0; padding: 20px 0 22px; border-bottom: 1px solid var(--rule); }
 .map-frame iframe { display: block; width: 100%; aspect-ratio: 4/3; border: 0; background: var(--paper-2); }
 .map-frame figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; font-size: 13.5px; letter-spacing: 0.06em; color: var(--ink-soft); }
