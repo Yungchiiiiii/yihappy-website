@@ -796,10 +796,7 @@ function Contact({ spec, onClearSpec, services }) {
               {spec && (
                 <div className="row">
                   <span className="k">估價規格<button type="button" className="drop" onClick={onClearSpec}>移除</button></span>
-                  <div className="spec-box">
-                    <pre>{spec.split("\n").slice(1).join("\n")}</pre>
-                    <img className="spec-momo" src="media/momo/momo-delivery.svg?v=20261215a" alt="" width="424" height="424" />
-                  </div>
+                  <pre>{spec.split("\n").slice(1).join("\n")}</pre>
                 </div>
               )}
               <label className="row top">
