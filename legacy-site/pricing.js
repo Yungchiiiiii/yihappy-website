@@ -8,7 +8,7 @@
  * from：每一段級距的起始本數，例如 [10, 50, 152, 252] 代表
  *   10–48 本、50–150 本、152–250 本、252 本以上。
  * 每個價格陣列的四個數字依序對應這四段。
- * 內頁是「每面」單價，封面與裝訂是「每本」單價，都是未稅。
+ * 內頁是「每面」單價，封面、裝訂與加工是「每本」單價，都是未稅。
  */
 window.YH_PRICING = {
   updated: "2026-12-12",
@@ -63,16 +63,20 @@ window.YH_PRICING = {
       "32k": [0.61, 0.56, 0.53, 0.51],
     },
   },
-  // 封面與裝訂：每本
-  covers: [
-    { id: "cover",     label: "封面＋膠裝",             price: [15, 15, 13, 10] },
-    { id: "cover-lam", label: "封面＋膠裝＋上膜",       price: [20, 20, 16, 13] },
-    { id: "fold-lam",  label: "折口封面＋膠裝＋上膜",   price: [25, 25, 20, 18] },
+  // 封面、裝訂與加工全部單項計價，都是「每本」單價（未稅），網站顯示時乘上 markup.cover。
+  // price 可以是一個數字（不分本數），或四個數字對應上面 from 的四段級距。
+  // price: null 代表線上不計價，估價單顯示「另行報價」。
+  // 單項價格來源：ERP C 級「只印封面 7、只做膠裝 10、只上膜 6」（固定價，不分級距）。
+  cover: { label: "封面印刷", price: 7 },
+  // 裝訂：二選一
+  bindings: [
+    { id: "perfect", label: "膠裝",   price: 10 },
+    { id: "saddle",  label: "騎馬釘", price: null },
   ],
-  // 線上不計價、正式報價時確認的項目
-  extras: [
-    { id: "saddle", label: "騎馬釘" },
-    { id: "spot",   label: "局部光" },
-    { id: "foil",   label: "燙金" },
+  // 其他加工：可複選
+  finishes: [
+    { id: "foil", label: "燙金",   price: null },
+    { id: "spot", label: "局部光", price: null },
+    { id: "lam",  label: "上膜",   price: 6 },
   ],
 };
