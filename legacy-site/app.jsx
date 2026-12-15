@@ -669,7 +669,7 @@ function QuoteTool({ onInquire }) {
               {est && <div className="next">{nextTier}</div>}
               </div>
               {/* 吉祥物隨本數換動作：少量抱一本、越多搬越多，最高級距被書壓扁；特殊尺寸發呆 */}
-              <img className="slip-momo" src={`media/momo/momo-quote-${est ? est.tier + 1 : "special"}.webp?v=20261215hd`} alt="" width="424" height="470" />
+              <img className="slip-momo" src={`media/momo/momo-quote-${est ? est.tier + 1 : "special"}.webp?v=20261215clean`} alt="" width="424" height="470" />
             </div>
             <button type="button" className="btn btn-primary slip-cta" onClick={() => onInquire(spec)}>
               用這份規格詢價 <span className="arr">→</span>
@@ -759,7 +759,7 @@ function Contact({ spec, onClearSpec, services }) {
 
         <div className="talk reveal">
           <div className="rows">
-            <h3 className="has-momo">聯絡資訊<img className="h3-momo" src="media/momo/momo-peek-only-yellow.webp?v=20261215hd" alt="" width="76" height="73" /></h3>
+            <h3 className="has-momo">聯絡資訊<img className="h3-momo" src="media/momo/momo-peek-only-yellow.webp?v=20261215clean" alt="" width="76" height="73" /></h3>
             <a className="row" href="tel:0222265720">
               <span className="k">電話</span>
               <span className="v num">02-2226-5720</span>
@@ -846,7 +846,7 @@ function Contact({ spec, onClearSpec, services }) {
             <div className="rows done" role="status">
               <h3>線上詢問</h3>
               <div className="done-box">
-                <img className="done-momo" src="media/momo/momo-thanks.webp?v=20261215hd" alt="" width="168" height="168" />
+                <img className="done-momo" src="media/momo/momo-thanks.webp?v=20261215clean" alt="" width="168" height="168" />
                 <div className="done-text">
                   <p className="big">已成功送出，謝謝您。</p>
                   <p>
