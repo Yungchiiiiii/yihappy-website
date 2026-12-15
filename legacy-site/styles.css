@@ -431,6 +431,13 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
 .slip-total .price .currency { font-size: 0.42em; color: var(--ink-mute); margin-right: 8px; letter-spacing: 0.04em; }
 .slip-total .each { font-size: 14px; color: var(--ink-soft); margin-top: 6px; }
 .slip-total .each b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.slip-total { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.slip-sum { min-width: 0; }
+.slip-total .next { font-size: 12.5px; color: var(--ink-mute); margin-top: 8px; line-height: 1.6; }
+.slip-momo { width: 128px; height: auto; flex-shrink: 0; margin: -24px -12px -6px 0; }
+.spec-box { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.spec-momo { width: 92px; height: auto; flex-shrink: 0; margin: -8px 0 -10px 0; }
+@media (max-width: 720px) { .slip-momo { width: 96px; } .spec-momo { width: 72px; } }
 .slip-cta { justify-content: center; background: var(--accent); }
 .slip-cta:hover { background: var(--accent-2); }
 .slip-note { font-size: 12.5px; line-height: 1.7; color: var(--ink-mute); }

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>找不到這一頁｜倚樂企業</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- 404 頁不載入 React，樣式全部寫在這裡，網址打錯也能馬上看到 -->
+  <style>
+    :root { --paper: #F4EFE6; --paper-3: #FBF8F2; --ink: #1C1A17; --ink-soft: #555049; --ink-mute: #8A857C; --rule: rgba(28,26,23,0.12); --accent: #CC0029; --accent-2: #B30024;
+      --zh: "Noto Sans TC", "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif; --display: "Tinos", "Times New Roman", Times, var(--zh); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: var(--zh); font-size: 17px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 18px clamp(20px, 4vw, 64px); }
+    .top img { width: 92px; height: auto; display: block; }
+    .top a.home { font-size: 14px; color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--rule); }
+    main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: clamp(28px, 5vw, 80px); align-items: center; max-width: 1120px; width: 100%; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(20px, 4vw, 64px) 64px; }
+
+    /* 404 三色疊印，故意錯開一點，像套色沒對準 */
+    .num { position: relative; font-family: var(--display); font-weight: 700; font-size: clamp(96px, 15vw, 188px); line-height: 0.9; letter-spacing: -0.02em; height: 0.9em; margin-bottom: 18px; }
+    .num span { position: absolute; left: 0; top: 0; }
+    .num .c { color: #12A5D8; transform: translate(-0.03em, -0.018em); }
+    .num .m { color: #D4002A; transform: translate(0.034em, 0.026em); }
+    .num .k { position: relative; color: var(--ink); }
+    .eyebrow { font-size: 12px; letter-spacing: 0.24em; color: var(--ink-mute); text-transform: uppercase; display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+    .eyebrow::before { content: ""; width: 28px; height: 1px; background: var(--ink-mute); }
+    h1 { font-size: clamp(28px, 3.4vw, 42px); font-weight: 500; letter-spacing: 0.04em; line-height: 1.3; margin: 0 0 12px; }
+    p.lead { color: var(--ink-soft); margin: 0 0 28px; max-width: 30em; }
+    .go { list-style: none; margin: 0 0 28px; padding: 0; border-top: 1px solid var(--ink); max-width: 30em; }
+    .go a { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 13px 2px; border-bottom: 1px dashed var(--rule); text-decoration: none; }
+    .go a small { color: var(--ink-mute); font-size: 13px; }
+    .go a::after { content: "→"; font-family: var(--display); color: var(--ink-mute); transition: transform .2s ease, color .2s ease; }
+    .go a span { flex: 1; }
+    .go a:hover::after, .go a:focus-visible::after { transform: translateX(4px); color: var(--accent); }
+    .go a.main span b { color: var(--accent); font-weight: 500; }
+    .call { font-size: 14px; color: var(--ink-mute); margin: 0; }
+    .call a { color: var(--ink); }
+
+    /* 墨墨放在一張「印張」上，四角有裁切線 */
+    .sheet { position: relative; background: var(--paper-3); padding: clamp(20px, 3vw, 36px); margin: 22px; }
+    .sheet img { display: block; width: 100%; height: auto; }
+    .sheet .crop { position: absolute; width: 14px; height: 14px; border: 0 solid var(--ink-mute); }
+    .sheet .tl { top: -22px; left: -22px; border-bottom-width: 1px; border-right-width: 1px; }
+    .sheet .tr { top: -22px; right: -22px; border-bottom-width: 1px; border-left-width: 1px; }
+    .sheet .bl { bottom: -22px; left: -22px; border-top-width: 1px; border-right-width: 1px; }
+    .sheet .br { bottom: -22px; right: -22px; border-top-width: 1px; border-left-width: 1px; }
+    .sheet .slug { position: absolute; left: 0; right: 0; bottom: -46px; text-align: center; font-size: 11px; letter-spacing: 0.18em; color: var(--ink-mute); }
+    .sheet .slug i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 3px; vertical-align: -1px; }
+
+    footer { text-align: center; font-size: 12.5px; color: var(--ink-mute); padding: 22px; border-top: 1px solid var(--rule); }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    @media (max-width: 760px) {
+      main { grid-template-columns: 1fr; padding-top: 0; }
+      .art { order: -1; max-width: 240px; margin: 0 auto; }
+      .sheet { margin: 14px; padding: 14px; }
+      .sheet .slug { display: none; }
+      .num { margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a href="/" aria-label="倚樂企業首頁"><img src="/logo-new.png?v=pdf-logo-20260709" alt="倚樂" width="834" height="579" /></a>
+    <a class="home" href="/">回首頁</a>
+  </header>
+
+  <main>
+    <div class="text">
+      <div class="num" aria-hidden="true"><span class="c">404</span><span class="m">404</span><span class="k">404</span></div>
+      <p class="eyebrow">Page not found</p>
+      <h1>這一頁沒有印出來</h1>
+      <p class="lead">可能是網址打錯了，或這一頁已經搬家。您要找的內容，大概在下面這幾個地方：</p>
+      <ul class="go">
+        <li><a class="main" href="/#quote"><span><b>線上估價</b></span><small>輸入規格，馬上看到價格</small></a></li>
+        <li><a href="/"><span>首頁</span><small>服務項目與實拍</small></a></li>
+        <li><a href="/process.html"><span>服務流程</span><small>從檔案到交貨</small></a></li>
+        <li><a href="/about.html"><span>關於倚樂</span><small>2009 年起專做書籍印刷</small></a></li>
+        <li><a href="/#contact"><span>聯絡我們</span><small>線上詢問、地址與營業時間</small></a></li>
+      </ul>
+      <p class="call">找不到也沒關係，直接來電 <a href="tel:0222265720">02-2226-5720</a>，週一至週五 09:00–22:00。</p>
+    </div>
+
+    <div class="art">
+      <div class="sheet">
+        <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+        <img src="/media/momo/momo-lost.svg?v=20261215a" alt="" width="380" height="366" />
+        <div class="slug" aria-hidden="true"><i style="background:#12A5D8"></i><i style="background:#D4002A"></i><i style="background:#F6BC00"></i><i style="background:#1C1A17"></i>　P.404</div>
+      </div>
+    </div>
+  </main>
+
+  <footer>© 2009–2026 倚樂 Yi Happy Co., Ltd.</footer>
+</body>
+</html>
