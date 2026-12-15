@@ -1,5 +1,5 @@
 // 估價單上的墨墨：本數越多，書從上面一本一本掉下來，最後把墨墨壓扁
-// 墨墨本身是 media/momo/momo-stack-*.svg 的靜態圖（換級距時直接換姿勢），會動的只有掉下來的書。
+// 墨墨本身是 media/momo/momo-stack-*.webp 的靜態圖（由同名 SVG 預先畫成高清圖；手機 Safari 直接畫 SVG 抖動濾鏡會糊）（換級距時直接換姿勢），會動的只有掉下來的書。
 // 用法：var s = MomoStack(容器元素, 圖檔路徑前綴); s.set({ mode: "idle" | "books" | "special", tier: 0~3 });
 (function () {
   var NS = "http://www.w3.org/2000/svg";
@@ -32,14 +32,10 @@
     if (!document.getElementById("ms-style")) {
       var st = document.createElement("style"); st.id = "ms-style"; st.textContent = CSS; document.head.appendChild(st);
     }
-    var fid = "ms-wob-" + Math.random().toString(36).slice(2, 7);
     var svg = el("svg", { viewBox: VB.join(" "), width: "100%", "aria-hidden": "true", style: "display:block;overflow:visible" });
-    el("feDisplacementMap", { "in": "SourceGraphic", in2: "n", scale: "7" },
-      (function () { var f = el("filter", { id: fid, x: "-10%", y: "-10%", width: "120%", height: "120%" }, el("defs", {}, svg));
-        el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.018", numOctaves: "1", seed: "4", result: "n" }, f); return f; })());
     var pose = el("image", { x: VB[0], y: VB[1], width: VB[2], height: VB[3] }, svg);
-    var books = el("g", { "class": "ms-books", filter: "url(#" + fid + ")" }, svg);
-    var hands = el("g", { filter: "url(#" + fid + ")" }, svg);
+    var books = el("g", { "class": "ms-books" }, svg);
+    var hands = el("g", {}, svg);
     [108, 292].forEach(function (x) { el("circle", { cx: x, cy: 62, r: 15, fill: "#D4002A", stroke: LINE, "stroke-width": 8 }, hands); });
     var shake = el("path", { d: "M58 -40 l-16 4 M62 -6 l-18 10 M342 -40 l16 4 M338 -6 l18 10", fill: "none", stroke: LINE, "stroke-width": 7, "stroke-linecap": "round" }, svg);
     box.appendChild(svg);
@@ -49,7 +45,10 @@
       var b = BOOK[i], w = b[0], x = 200 - w / 2 + b[1];
       var g = el("g", { "class": "ms-book" });
       var inner = el("g", {}, g);
-      el("rect", { x: x, y: 0, width: w, height: H, rx: 4, fill: b[2], stroke: LINE, "stroke-width": 8, "stroke-linejoin": "round" }, inner);
+      // 四個角各歪一點點，看起來像手畫的（不用濾鏡，手機上才不會糊）
+      var j = [[1, 1], [-2, -1], [1, 2], [-1, -2]][i % 4];
+      el("path", { d: "M" + (x + j[0]) + " " + j[1] + " L" + (x + w + j[1]) + " " + (-j[0]) + " L" + (x + w - j[0]) + " " + (H + j[1]) + " L" + (x - j[1]) + " " + (H - j[0]) + " Z",
+        fill: b[2], stroke: LINE, "stroke-width": 8, "stroke-linejoin": "round" }, inner);
       el("path", { d: "M" + (x + w - 16) + " 6 v" + (H - 12), stroke: LINE, "stroke-width": 8, "stroke-linecap": "round" }, inner);
       return g;
     }
@@ -64,7 +63,7 @@
         var flat = o.mode === "books" && o.tier >= 3;
         var n = o.mode === "books" ? COUNT[Math.min(o.tier, 3)] : 0;
         var p = o.mode === "special" ? "quote-special" : o.mode === "idle" ? "stack-sit" : flat ? "stack-flat" : "stack-hold";
-        if (p !== cur) { pose.setAttribute("href", base + "momo-" + p + ".svg?v=20261215a"); cur = p; }
+        if (p !== cur) { pose.setAttribute("href", base + "momo-" + p + ".webp?v=20261215hd"); cur = p; }
         // 本數變少：多的書直接拿掉
         while (books.childNodes.length > n) books.removeChild(books.lastChild);
         for (var i = 0; i < books.childNodes.length; i++) place(books.childNodes[i], i, flat);

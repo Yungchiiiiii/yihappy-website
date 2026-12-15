@@ -741,7 +741,7 @@ function Contact({ spec, onClearSpec, services }) {
 
         <div className="talk reveal">
           <div className="rows">
-            <h3 className="has-momo">聯絡資訊<img className="h3-momo" src="media/momo/momo-peek-only-yellow.svg?v=20261215c" alt="" width="76" height="73" /></h3>
+            <h3 className="has-momo">聯絡資訊<img className="h3-momo" src="media/momo/momo-peek-only-yellow.webp?v=20261215hd" alt="" width="76" height="73" /></h3>
             <a className="row" href="tel:0222265720">
               <span className="k">電話</span>
               <span className="v num">02-2226-5720</span>
@@ -828,7 +828,7 @@ function Contact({ spec, onClearSpec, services }) {
             <div className="rows done" role="status">
               <h3>線上詢問</h3>
               <div className="done-box">
-                <img className="done-momo" src="media/momo/momo-thanks.svg?v=20261215a" alt="" width="168" height="168" />
+                <img className="done-momo" src="media/momo/momo-thanks.webp?v=20261215hd" alt="" width="168" height="168" />
                 <div className="done-text">
                   <p className="big">已成功送出，謝謝您。</p>
                   <p>
