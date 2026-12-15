@@ -524,10 +524,10 @@ function Chips({ label, options, value, onChange, multi }) {
 }
 
 // 估價單上的墨墨（畫法在 momo-stack.js）
-function MomoSlip({ mode, tier }) {
+function MomoSlip({ mode, qty }) {
   const box = useRef(null), stack = useRef(null);
   useEffect(() => { if (window.MomoStack && box.current) stack.current = window.MomoStack(box.current, "media/momo/"); }, []);
-  useEffect(() => { if (stack.current) stack.current.set({ mode, tier }); }, [mode, tier]);
+  useEffect(() => { if (stack.current) stack.current.set({ mode, qty }); }, [mode, qty]);
   return <div className="slip-momo" ref={box}></div>;
 }
 
@@ -678,8 +678,8 @@ function QuoteTool({ onInquire }) {
               </>)}
               {est && <div className="next">{nextTier}</div>}
               </div>
-              {/* 吉祥物：還沒動本數時坐著；每跨一個級距書就從上面掉下來，最高級距被壓扁；特殊尺寸發呆 */}
-              <MomoSlip mode={!est ? "special" : touched ? "books" : "idle"} tier={est ? est.tier : 0} />
+              {/* 吉祥物：還沒動本數時坐著；本數越多書掉越多（對到 10／50／100／300／500 快捷鍵），500 本被壓扁；特殊尺寸發呆 */}
+              <MomoSlip mode={!est ? "special" : touched ? "books" : "idle"} qty={qty} />
             </div>
             <button type="button" className="btn btn-primary slip-cta" onClick={() => onInquire(spec)}>
               用這份規格詢價 <span className="arr">→</span>

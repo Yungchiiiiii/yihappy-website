@@ -1,12 +1,13 @@
 // 估價單上的墨墨：本數越多，書從上面一本一本掉下來，最後把墨墨壓扁
 // 墨墨本身是 media/momo/momo-stack-*.webp 的靜態圖（由同名 SVG 預先畫成高清圖；手機 Safari 直接畫 SVG 抖動濾鏡會糊）（換級距時直接換姿勢），會動的只有掉下來的書。
-// 用法：var s = MomoStack(容器元素, 圖檔路徑前綴); s.set({ mode: "idle" | "books" | "special", tier: 0~3 });
+// 用法：var s = MomoStack(容器元素, 圖檔路徑前綴); s.set({ mode: "idle" | "books" | "special", qty: 本數 });
 (function () {
   var NS = "http://www.w3.org/2000/svg";
   var LINE = "#14110f";
   var VB = [-12, -110, 424, 470];
-  // 每一級距疊幾本：少量 1 本、再來 3 本、6 本，最高級距 8 本把墨墨壓扁
-  var COUNT = [1, 3, 6, 8];
+  // 本數對到估價表的快捷鍵（10、50、100、300、500 本），每按一個就多掉幾本：
+  // 10 本 1 本書、50 本 2 本、100 本 4 本、300 本 6 本（搖晃），500 本以上 8 本把墨墨壓扁
+  var STEP = [[500, 8], [300, 6], [100, 4], [50, 2], [0, 1]];
   var H = 24;
   // 每本書固定的寬度、左右偏移和封面顏色（黑色用炭灰，CMYK 四色都有）
   var BOOK = [
@@ -60,8 +61,9 @@
 
     return {
       set: function (o) {
-        var flat = o.mode === "books" && o.tier >= 3;
-        var n = o.mode === "books" ? COUNT[Math.min(o.tier, 3)] : 0;
+        var n = 0;
+        if (o.mode === "books") for (var t = 0; t < STEP.length; t++) if (o.qty >= STEP[t][0]) { n = STEP[t][1]; break; }
+        var flat = n >= 8;
         var p = o.mode === "special" ? "quote-special" : o.mode === "idle" ? "stack-sit" : flat ? "stack-flat" : "stack-hold";
         if (p !== cur) { pose.setAttribute("href", base + "momo-" + p + ".webp?v=20261215clean"); cur = p; }
         // 本數變少：多的書直接拿掉
