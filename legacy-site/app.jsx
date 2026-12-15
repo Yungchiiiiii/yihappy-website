@@ -271,13 +271,13 @@ function ProcessJourney() {
     const W = wrap.current;
     if (!W) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const stage = W.querySelector(".hj-stage"), world = W.querySelector(".hj-world"), camG = W.querySelector(".hj-cam");
+    const stage = W.querySelector(".hj-stage"), camG = W.querySelector(".hj-cam");
     const scenes = [...W.querySelectorAll(".hj-scene")], texts = [...W.querySelectorAll(".hj-text")], cue = W.querySelector(".hp-cue");
     const N = scenes.length;
-    const parts = scenes.map(() => null), drawn = scenes.map(() => -1), textOn = scenes.map(() => null);
+    const parts = scenes.map(() => null), drawn = scenes.map(() => -1), textOn = scenes.map(() => null), shown = scenes.map(() => null);
     const pinOf = scenes.map((sc, i) => ({ classList: { toggle: (c, on) => { texts[i].classList.toggle(c, on); sc.classList.toggle(c, on); } } }));
     scenes.forEach((sc, i) => {
-      sc.setAttribute("transform", `translate(${i * HJ_STEP[0]} ${i * HJ_STEP[1]})`);
+      sc.style.left = i * HJ_STEP[0] + "px"; sc.style.top = i * HJ_STEP[1] + "px";
       fetch(sc.dataset.src).then((r) => r.text()).then((t) => {
         parts[i] = hpMount(sc, t, i);
         const svg = sc.querySelector("svg");
@@ -291,7 +291,6 @@ function ProcessJourney() {
     function layout() {
       const vw = stage.clientWidth, vh = stage.clientHeight, wide = vw > 980;
       const k = wide ? Math.min(vw * 0.54 / 640, vh * 0.6 / 400) : Math.min(vw * 0.94 / 640, vh * 0.42 / 400);
-      world.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
       const top = W.getBoundingClientRect().top + scrollY;
       L = { vw, vh, k, ax: wide ? vw * 0.65 : vw * 0.5, ay: wide ? vh * 0.55 : vh * 0.68, top, span: Math.max(1, W.offsetHeight - vh) };
     }
@@ -323,7 +322,8 @@ function ProcessJourney() {
       if (reduce) p = goal = t;
       else {
         goal = t > p ? goalOf(t) : t;                        // 往前：播完整景；往回：跟著捲動退回
-        const sec = 4, vmax = goal >= p ? 1 / sec : 1 / 1.1, acc = vmax / 0.45;
+        // 平常每景固定 4 秒；滑得比動畫快超過一景時（例如一路滑過這一區）才加速追上，最多 2 秒就追到，畫面不會卡住等
+        const ahead = goal - p, sec = 4, vmax = ahead >= 0 ? Math.max(1 / sec, (ahead - 1) / 2) : 1 / 1.1, acc = Math.max(1 / sec, vmax) / 0.45;
         const d = goal - p, dir = Math.sign(d);
         const want = dir * Math.min(vmax, Math.sqrt(2 * acc * Math.abs(d)));   // 快到終點時自然減速
         v += clamp(want - v, -acc * dt, acc * dt);
@@ -331,6 +331,9 @@ function ProcessJourney() {
         if ((dir > 0 && p >= goal) || (dir < 0 && p <= goal) || Math.abs(d) < 0.0005) { p = goal; v = 0; }
       }
       for (let i = 0; i < N; i++) {
+        // 離鏡頭遠的場景不畫，省下手機每一格重畫的成本
+        const vis = p > i - 1.3 && p < i + 1.3;
+        if (vis !== shown[i]) { shown[i] = vis; scenes[i].style.display = vis ? "" : "none"; }
         const r = Math.round(rawOf(i, p) * 5000) / 5000;
         if (parts[i] && r !== drawn[i]) { drawn[i] = r; hpAnimate(parts[i], i, r, HJ_FX, true, pinOf[i]); }
         const on = p >= i - 0.1 && (i === N - 1 || p < i + 0.76);
@@ -343,8 +346,9 @@ function ProcessJourney() {
       const settling = Math.abs(tx - C[0]) + Math.abs(ty - C[1]) > 0.05 || Math.abs(Math.log(ts) - C[2]) > 0.0005;
       if (!settling) C = [tx, ty, Math.log(ts)];
       const x = C[0], y = C[1], z = L.k * Math.exp(C[2]);
-      const key = `translate(${(L.ax - x * z).toFixed(2)} ${(L.ay - y * z).toFixed(2)}) scale(${z.toFixed(4)})`;
-      if (key !== camKey) { camKey = key; camG.setAttribute("transform", key); }
+      // 鏡頭用 CSS transform 移動整層，不動 SVG 本身的屬性，瀏覽器就不用每一格重新排版整張插圖
+      const key = `translate(${(L.ax - x * z).toFixed(2)}px, ${(L.ay - y * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
+      if (key !== camKey) { camKey = key; camG.style.transform = key; }
       return p !== goal || v !== 0 || settling;
     }
     const tick = () => { if (frame()) raf = requestAnimationFrame(tick); else { running = false; armCue(700); } };
@@ -360,33 +364,21 @@ function ProcessJourney() {
     };
     cue.addEventListener("click", next);
 
-    // 還沒播完就不能滑出這一區，避免滑太快把後面的場景跳掉
-    let touchY = 0;
-    const blocked = () => !reduce && p < N - 0.02 && scrollY >= L.top + L.span - 1;
-    const onWheel = (e) => { if (e.deltaY > 0 && blocked() && e.cancelable) e.preventDefault(); };
-    const onTouchStart = (e) => { touchY = e.touches[0].clientY; };
-    const onTouchMove = (e) => { const y = e.touches[0].clientY, down = touchY - y > 0; touchY = y; if (down && blocked() && e.cancelable) e.preventDefault(); };
-    const onScroll = () => {
-      if (!reduce && p < N - 0.02 && scrollY > L.top + L.span + 1) scrollTo({ top: L.top + L.span, behavior: "instant" });
-      setCue(false); kick();
-    };
+    // 不鎖住捲動：以前播完前滑不出這一區，滑快了整頁會卡住十幾秒像當機。現在滑超前時動畫加速追上（見 frame）
+    const onScroll = () => { setCue(false); kick(); };
     const relayout = () => { layout(); camKey = ""; kick(); };
     layout();
     p = targetP();
     C = null;
     frame();
     addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("wheel", onWheel, { passive: false });
-    addEventListener("touchstart", onTouchStart, { passive: true });
-    addEventListener("touchmove", onTouchMove, { passive: false });
     addEventListener("resize", relayout);
     const ro = new ResizeObserver(relayout);
     ro.observe(W);
     armCue(900);
     return () => {
       cancelAnimationFrame(raf); clearTimeout(idle); ro.disconnect();
-      removeEventListener("scroll", onScroll); removeEventListener("wheel", onWheel);
-      removeEventListener("touchstart", onTouchStart); removeEventListener("touchmove", onTouchMove);
+      removeEventListener("scroll", onScroll);
       removeEventListener("resize", relayout);
       cue.removeEventListener("click", next);
     };
@@ -395,11 +387,11 @@ function ProcessJourney() {
   return (
     <div className="hj" ref={wrap}>
       <div className="hj-stage">
-        <svg className="hj-world" aria-hidden="true">
-          <g className="hj-cam">
-            {PROCESS.map((s, i) => <g className="hj-scene hp-art" key={s.num} data-src={`media/art/proc-${i + 1}.svg`}></g>)}
-          </g>
-        </svg>
+        <div className="hj-world" aria-hidden="true">
+          <div className="hj-cam">
+            {PROCESS.map((s, i) => <div className="hj-scene hp-art" key={s.num} data-src={`media/art/proc-${i + 1}.svg`}></div>)}
+          </div>
+        </div>
         <div className="hj-texts">
           {PROCESS.map((s) => (
             <article className="hj-text" key={s.num}>
