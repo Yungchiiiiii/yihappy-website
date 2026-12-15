@@ -678,7 +678,7 @@ function QuoteTool({ onInquire }) {
               </>)}
               {est && <div className="next">{nextTier}</div>}
               </div>
-              {/* 吉祥物：還沒動本數時坐著；本數越多書掉越多（對到 10／50／100／300／500 快捷鍵），500 本被壓扁；特殊尺寸發呆 */}
+              {/* 吉祥物：還沒動本數和 50 本以內抱著一本書；本數越多書掉越多（對到 10／50／100／300／500 快捷鍵），500 本被壓扁；特殊尺寸發呆 */}
               <MomoSlip mode={!est ? "special" : touched ? "books" : "idle"} qty={qty} />
             </div>
             <button type="button" className="btn btn-primary slip-cta" onClick={() => onInquire(spec)}>
