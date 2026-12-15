@@ -538,6 +538,12 @@ function QuoteTool({ onInquire }) {
     return mixed ? `彩 ${col}／黑 ${bw}` : `每面 ${hasColor ? col : bw} 元`;
   };
 
+  // 再多印幾本就到下一個級距（每面單價更低）
+  const nextFrom = est && from[est.tier + 1];
+  const nextTier = !est ? "" : nextFrom
+    ? `再加 ${money(nextFrom - qty)} 本到 ${money(nextFrom)} 本，每面單價會再低一級`
+    : "已經是最優惠的數量級距";
+
   const spec = [
     "【線上估價規格】",
     `尺寸：${full(find(PRICING.sizes, size))}`,
@@ -623,6 +629,7 @@ function QuoteTool({ onInquire }) {
               )}
             </dl>
             <div className="slip-total">
+              <div className="slip-sum">
               <div className="lbl">預估金額（未稅）</div>
               {est ? (<>
                 <div className="price"><span className="currency">NT$</span>{money(est.total)}{pending.length > 0 && <span className="plus"> 起</span>}</div>
@@ -631,6 +638,10 @@ function QuoteTool({ onInquire }) {
                 <div className="price">另行報價</div>
                 <div className="each">特殊尺寸請直接詢價，我們會依規格報價</div>
               </>)}
+              {est && <div className="next">{nextTier}</div>}
+              </div>
+              {/* 吉祥物隨本數換動作：少量抱一本、越多搬越多，最高級距被書壓扁；特殊尺寸發呆 */}
+              <img className="slip-momo" src={`media/momo/momo-quote-${est ? est.tier + 1 : "special"}.svg?v=20261215a`} alt="" width="424" height="470" />
             </div>
             <button type="button" className="btn btn-primary slip-cta" onClick={() => onInquire(spec)}>
               用這份規格詢價 <span className="arr">→</span>
@@ -785,7 +796,10 @@ function Contact({ spec, onClearSpec, services }) {
               {spec && (
                 <div className="row">
                   <span className="k">估價規格<button type="button" className="drop" onClick={onClearSpec}>移除</button></span>
-                  <pre>{spec.split("\n").slice(1).join("\n")}</pre>
+                  <div className="spec-box">
+                    <pre>{spec.split("\n").slice(1).join("\n")}</pre>
+                    <img className="spec-momo" src="media/momo/momo-delivery.svg?v=20261215a" alt="" width="424" height="424" />
+                  </div>
                 </div>
               )}
               <label className="row top">
