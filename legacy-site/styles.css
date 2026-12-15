@@ -579,3 +579,7 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
   .about-page .about-actions { margin-top: 48px; }
 }
 .nav-links a.active::after { transform: scaleX(1); }
+
+.rows h3.has-momo { position: relative; }
+.rows h3 .h3-momo { position: absolute; right: 14px; bottom: -7px; width: 76px; height: auto; pointer-events: none; }
+@media (max-width: 720px) { .rows h3 .h3-momo { width: 56px; right: 8px; bottom: -5px; } }
