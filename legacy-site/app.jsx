@@ -552,7 +552,6 @@ function QuoteTool({ onInquire }) {
   const est = estimate({ color, method, size, pages, colorPages, qty, paper, items });
   const colorLabel = mixed ? `${methodLabel} ${money(colorPages)} 頁＋黑白 ${money(pages - colorPages)} 頁` : hasColor ? methodLabel : "黑白";
   const pending = [];
-  const withNote = (list) => list.map((o) => (o.flat != null ? { ...o, note: `整筆 ${money(o.flat)} 元` } : o));
   const from = PRICING.from;
   const tierPrice = (i) => {
     if (!est) return "";
@@ -606,8 +605,8 @@ function QuoteTool({ onInquire }) {
             <div className="qt-group" role="group" aria-label="裝訂與加工">
               <h3><span className="n">2</span>裝訂</h3>
               <div className="qt-fields">
-              <Chips label="裝訂" value={binding} onChange={setBinding} options={withNote(PRICING.bindings)} />
-              <Chips label="其他加工（可複選）" multi value={finishes} onChange={setFinishes} options={withNote(PRICING.finishes)} />
+              <Chips label="裝訂" value={binding} onChange={setBinding} options={PRICING.bindings} />
+              <Chips label="其他加工（可複選）" multi value={finishes} onChange={setFinishes} options={PRICING.finishes} />
             </div></div>
 
             <div className="qt-group" role="group" aria-label="數量">
