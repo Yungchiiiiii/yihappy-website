@@ -18,7 +18,7 @@
     ".ms-book{transition:transform .32s cubic-bezier(.5,0,.6,1)}" +
     ".ms-drop{animation:ms-drop .55s cubic-bezier(.55,0,.9,.45) both}" +
     "@keyframes ms-drop{0%{transform:translateY(-460px)}78%{transform:translateY(0)}88%{transform:translateY(-10px)}100%{transform:translateY(0)}}" +
-    ".ms-wob .ms-books{animation:ms-wob 1.6s ease-in-out infinite;transform-origin:200px 72px}" +
+    ".ms-wob .ms-books{animation:ms-wob 1.6s ease-in-out infinite;transform-origin:200px 44px}" +
     "@keyframes ms-wob{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}" +
     "@media (prefers-reduced-motion: reduce){.ms-book{transition:none}.ms-drop,.ms-wob .ms-books{animation:none}}";
 
@@ -36,8 +36,6 @@
     var svg = el("svg", { viewBox: VB.join(" "), width: "100%", "aria-hidden": "true", style: "display:block;overflow:visible" });
     var pose = el("image", { x: VB[0], y: VB[1], width: VB[2], height: VB[3] }, svg);
     var books = el("g", { "class": "ms-books" }, svg);
-    var hands = el("g", {}, svg);
-    [108, 292].forEach(function (x) { el("circle", { cx: x, cy: 62, r: 15, fill: "#D4002A", stroke: LINE, "stroke-width": 8 }, hands); });
     var shake = el("path", { d: "M58 -40 l-16 4 M62 -6 l-18 10 M342 -40 l16 4 M338 -6 l18 10", fill: "none", stroke: LINE, "stroke-width": 7, "stroke-linecap": "round" }, svg);
     box.appendChild(svg);
 
@@ -54,8 +52,8 @@
       return g;
     }
     function place(g, i, flat) {
-      // 舉著時書底在墨墨手上（y=72）；壓扁時整疊落到扁掉的身體上（y=256）
-      var y = (flat ? 256 : 72) - (i + 1) * H;
+      // 舉著時書底頂在墨墨手的末端上（y=44，手不畫成圓球）；壓扁時整疊落到扁掉的身體上（y=256）
+      var y = (flat ? 256 : 44) - (i + 1) * H;
       g.style.transform = "translateY(" + y + "px)";
     }
 
@@ -65,7 +63,7 @@
         if (o.mode === "books") for (var t = 0; t < STEP.length; t++) if (o.qty >= STEP[t][0]) { n = STEP[t][1]; break; }
         var flat = n >= 8;
         var p = o.mode === "special" ? "quote-special" : o.mode === "idle" ? "stack-sit" : flat ? "stack-flat" : "stack-hold";
-        if (p !== cur) { pose.setAttribute("href", base + "momo-" + p + ".webp?v=20261215clean"); cur = p; }
+        if (p !== cur) { pose.setAttribute("href", base + "momo-" + p + ".webp?v=20261215eq"); cur = p; }
         // 本數變少：多的書直接拿掉
         while (books.childNodes.length > n) books.removeChild(books.lastChild);
         for (var i = 0; i < books.childNodes.length; i++) place(books.childNodes[i], i, flat);
@@ -75,7 +73,6 @@
           var inner = g.firstChild; inner.setAttribute("class", "ms-drop"); inner.style.animationDelay = (k * 0.12) + "s";
           books.appendChild(g);
         }
-        hands.style.display = n && !flat ? "" : "none";
         shake.style.display = n >= 6 && !flat ? "" : "none";
         svg.setAttribute("class", n >= 6 && !flat ? "ms-wob" : "");
         shown = n;
