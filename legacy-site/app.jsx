@@ -433,7 +433,22 @@ const snap = (v, { min, max, step }) => {
 const marked = (price, rate) => Math.round(price * (rate || 1) * 100 + 1e-6) / 100;
 const insidePrice = (kind, size, cls, tier) => marked(kind === "bw" ? PRICING.inside.bw[size][cls][tier] : PRICING.inside[kind][size][tier], PRICING.markup && PRICING.markup.inside);
 
-function estimate({ color, method, size, pages, colorPages, qty, paper, cover }) {
+// 封面、裝訂、加工：price 是數字或四段級距陣列；net 的不乘加成
+const itemRate = (o, tier) => {
+  const p = Array.isArray(o.price) ? o.price[tier] : o.price;
+  return o.net ? p : marked(p, PRICING.markup && PRICING.markup.cover);
+};
+
+// 按鈕分開選，計價時遇到 ERP 組合（封面＋膠裝、封面＋膠裝＋上膜）就用組合價
+function bookItems(binding, finishes) {
+  const lam = finishes.includes("lam");
+  const pkg = PRICING.packages.find((x) => x.binding === binding && x.lam === lam);
+  const parts = pkg ? [pkg] : [PRICING.cover, PRICING.bindings.find((x) => x.id === binding)];
+  const rest = PRICING.finishes.filter((x) => finishes.includes(x.id) && !(pkg && x.id === "lam"));
+  return [...parts, ...rest];
+}
+
+function estimate({ color, method, size, pages, colorPages, qty, paper, items }) {
   if (!PRICING.inside.bw[size]) return null;
   const tier = PRICING.from.reduce((k, f, i) => (qty >= f ? i : k), 0);
   const cls = PRICING.papers.find((x) => x.id === paper).cls;
@@ -441,8 +456,12 @@ function estimate({ color, method, size, pages, colorPages, qty, paper, cover })
   const cp = color === "color" ? pages : color === "bw" ? 0 : Math.min(colorPages, pages);
   const bw = insidePrice("bw", size, cls, tier), col = insidePrice(method, size, cls, tier);
   const inside = Math.round((cp * col + (pages - cp) * bw) * qty);
-  const coverRate = marked(PRICING.covers.find((x) => x.id === cover).price[tier], PRICING.markup && PRICING.markup.cover);
-  return { tier, inside, coverRate, cover: Math.round(coverRate * qty), total: inside + Math.round(coverRate * qty) };
+  const lines = items.map((o) => {
+    if (o.flat != null) return { label: o.label, flat: o.flat, amount: o.flat };
+    const rate = itemRate(o, tier);
+    return { label: o.label, rate, amount: Math.round(rate * qty) };
+  });
+  return { tier, inside, lines, total: inside + lines.reduce((t, l) => t + l.amount, 0) };
 }
 
 // 數字欄位：可以直接打字、按 − ＋、或拉滑桿
@@ -509,8 +528,8 @@ function QuoteTool({ onInquire }) {
   const [methodRaw, setMethod] = useState("inkjet");
   const [size, setSize] = useState("8k");
   const [paper, setPaper] = useState("woodfree");
-  const [cover, setCover] = useState("cover");
-  const [extras, setExtras] = useState([]);
+  const [binding, setBinding] = useState(PRICING.bindings[0].id);
+  const [finishes, setFinishes] = useState([]);
   const [pages, setPages] = useState(128);
   const [colorPagesRaw, setColorPages] = useState(16);
   const [qty, setQty] = useState(PRICING.limits.qty.min);
@@ -527,10 +546,13 @@ function QuoteTool({ onInquire }) {
   // 雪面銅西不能用彩色噴墨，選了就固定用雷射
   const method = paperOpt.laserOnly ? "laser" : methodRaw;
   const methodLabel = find(PRICING.colorMethods, method).label;
-  const est = estimate({ color, method, size, pages, colorPages, qty, paper, cover });
+  const bindingOpt = find(PRICING.bindings, binding);
+  const finishOpts = PRICING.finishes.filter((x) => finishes.includes(x.id));
+  const items = bookItems(binding, finishes);
+  const est = estimate({ color, method, size, pages, colorPages, qty, paper, items });
   const colorLabel = mixed ? `${methodLabel} ${money(colorPages)} 頁＋黑白 ${money(pages - colorPages)} 頁` : hasColor ? methodLabel : "黑白";
-  const coverOpt = find(PRICING.covers, cover);
-  const pending = PRICING.extras.filter((x) => extras.includes(x.id)).map((x) => x.label);
+  const pending = [];
+  const withNote = (list) => list.map((o) => (o.flat != null ? { ...o, note: `整筆 ${money(o.flat)} 元` } : o));
   const from = PRICING.from;
   const tierPrice = (i) => {
     if (!est) return "";
@@ -548,8 +570,8 @@ function QuoteTool({ onInquire }) {
     "【線上估價規格】",
     `尺寸：${full(find(PRICING.sizes, size))}`,
     `內頁：${colorLabel}，共 ${money(pages)} 頁，紙張 ${full(paperOpt)}`,
-    `封面與裝訂：${coverOpt.label}`,
-    `其他加工：${pending.length ? pending.join("、") : "無"}`,
+    `裝訂：${bindingOpt.label}`,
+    `其他加工：${finishOpts.length ? finishOpts.map((x) => x.label).join("、") : "無"}`,
     `數量：${money(qty)} 本`,
     est ? `線上估價：NT$ ${money(est.total)}（每本約 ${money(est.total / qty)} 元）` : "線上估價：此尺寸需另行報價",
   ].join("\n");
@@ -581,11 +603,11 @@ function QuoteTool({ onInquire }) {
               )}
             </div></div>
 
-            <div className="qt-group" role="group" aria-label="封面與裝訂">
-              <h3><span className="n">2</span>封面與裝訂</h3>
+            <div className="qt-group" role="group" aria-label="裝訂與加工">
+              <h3><span className="n">2</span>裝訂</h3>
               <div className="qt-fields">
-              <Chips label="封面與裝訂" value={cover} onChange={setCover} options={PRICING.covers} />
-              <Chips label="其他加工（可複選，另行報價）" multi value={extras} onChange={setExtras} options={PRICING.extras} />
+              <Chips label="裝訂" value={binding} onChange={setBinding} options={withNote(PRICING.bindings)} />
+              <Chips label="其他加工（可複選）" multi value={finishes} onChange={setFinishes} options={withNote(PRICING.finishes)} />
             </div></div>
 
             <div className="qt-group" role="group" aria-label="數量">
@@ -617,10 +639,17 @@ function QuoteTool({ onInquire }) {
                 <dt>內頁印刷<small>{mixed ? colorLabel : `${colorLabel} · ${money(pages)} 頁`} × {money(qty)} 本</small></dt>
                 <dd>{est ? money(est.inside) : "—"}</dd>
               </div>
-              <div>
-                <dt>{coverOpt.label}<small>{est ? `每本 ${est.coverRate} 元 × ${money(qty)} 本` : "依尺寸另計"}</small></dt>
-                <dd>{est ? money(est.cover) : "—"}</dd>
-              </div>
+              {est ? est.lines.map((l) => (
+                <div key={l.label}>
+                  <dt>{l.label}<small>{l.flat != null ? "整筆固定，不分本數" : `每本 ${l.rate} 元 × ${money(qty)} 本`}</small></dt>
+                  <dd>{money(l.amount)}</dd>
+                </div>
+              )) : (
+                <div>
+                  <dt>封面、裝訂與加工<small>依尺寸另計</small></dt>
+                  <dd>—</dd>
+                </div>
+              )}
               {pending.length > 0 && (
                 <div className="pending">
                   <dt>{pending.join("、")}<small>依規格另計，正式報價時確認</small></dt>
