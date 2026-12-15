@@ -73,18 +73,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=20261214c" />
+  <link rel="stylesheet" href="styles.css?v=20261215a" />
   <style>
     /* 載入畫面：程式載入前就顯示，畫面準備好後淡出（樣式直接寫在這裡，不用等 styles.css） */
-    #loader { position: fixed; inset: 0; z-index: 1000; background: #F4EFE6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; transition: opacity .8s ease, visibility .8s ease; }
+    #loader { position: fixed; inset: 0; z-index: 1000; background: #F4EFE6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; transition: opacity .8s ease, visibility .8s ease; }
     #loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
-    #loader .ld-mark { position: relative; padding: 26px 34px; }
-    #loader .ld-mark img { display: block; width: 148px; height: auto; }
-    #loader .ld-mark i { position: absolute; width: 12px; height: 12px; border: 0 solid rgba(28,26,23,0.45); }
-    #loader .ld-mark i:nth-of-type(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
-    #loader .ld-mark i:nth-of-type(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
-    #loader .ld-mark i:nth-of-type(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
-    #loader .ld-mark i:nth-of-type(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+    #loader .ld-mark { display: flex; flex-direction: column; align-items: center; }
+    #loader .ld-mark img { display: block; position: relative; height: auto; }
+    #loader .ld-logo { width: 166px; transform: translateX(12px); }
+    #loader .ld-momo { width: 122px; margin-top: -45px; }
+    @media (max-width: 720px) { #loader .ld-momo { margin-top: -33px; } }
     #loader .ld-bar { width: 168px; height: 1px; background: rgba(28,26,23,0.16); overflow: hidden; }
     #loader .ld-bar::after { content: ""; display: block; width: 40%; height: 100%; background: #CC0029; animation: ld-run 1.5s cubic-bezier(.6,0,.3,1) infinite; }
     #loader .ld-text { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; font-size: 14px; letter-spacing: 0.42em; text-indent: 0.42em; color: #3a3631; }
@@ -113,7 +111,7 @@
 </head>
 <body>
 <div id="loader" aria-hidden="true">
-  <div class="ld-mark"><i></i><i></i><i></i><i></i><img src="logo-new.png?v=pdf-logo-20260709" alt="" width="834" height="579" /></div>
+  <div class="ld-mark"><img class="ld-logo" src="logo-new.png?v=pdf-logo-20260709" alt="" width="834" height="579" /><img class="ld-momo" src="media/momo/momo-hold.svg?v=20261215a" alt="" width="320" height="332" /></div>
   <div class="ld-bar"></div>
   <div class="ld-text">印前準備中</div>
   <div class="ld-slow">載入比較久，請重新整理，或直接來電 <a href="tel:0222265720">02-2226-5720</a></div>
@@ -149,7 +147,7 @@
 // 有人用舊網址 /index.html 進來時，網址列改顯示成 /（不重新載入）
 if (/\/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);</script>
 <script src="pricing.js?v=20261212g"></script>
-<script type="text/babel" src="app.jsx?v=20261214b"></script>
+<script type="text/babel" src="app.jsx?v=20261215a"></script>
 
 </body>
 </html>

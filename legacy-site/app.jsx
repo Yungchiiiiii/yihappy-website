@@ -815,7 +815,7 @@ function Contact({ spec, onClearSpec, services }) {
             <div className="rows done" role="status">
               <h3>線上詢問</h3>
               <div className="done-box">
-                <span className="seal" aria-hidden="true"><i>倚樂</i><b>已收件</b><i>RECEIVED</i></span>
+                <img className="done-momo" src="media/momo/momo-thanks.svg?v=20261215a" alt="" width="168" height="168" />
                 <div className="done-text">
                   <p className="big">已成功送出，謝謝您。</p>
                   <p>
