@@ -3,6 +3,9 @@ const { useState, useEffect, useRef } = React;
 // 多頁：index.html 首頁（網址一律寫 /）、about.html 關於倚樂、process.html 服務流程，共用這份程式和 styles.css
 const PAGE = window.PAGE || "home";
 const HOME = PAGE === "home" ? "" : "/";
+// 客戶專區（Portal）：建立帳號、上傳印刷檔案都在那邊；網址最後的 #signup 要保留
+const PORTAL_URL = "https://yihappy-customer-portal.yihappy-dp.workers.dev/#signup";
+const PORTAL_LOGIN_URL = PORTAL_URL.replace("#signup", ""); // 不帶 #signup 就是登入頁
 
 const PRODUCTS = [
   { id:"textbook",  en:"Textbook Printing",     zh:"教科書印刷",     num:"01",
@@ -950,6 +953,7 @@ function App() {
           <a href={`${HOME}#products`}><span className="num">02</span>服務</a>
           <a href="process.html" className={PAGE === "process" ? "active" : ""}><span className="num">03</span>流程</a>
           <a href={`${HOME}#contact`}><span className="num">04</span>聯絡</a>
+          <a href={PORTAL_URL}><span className="num">05</span>上傳檔案</a>
         </div>
         <a href={`${HOME}#quote`} className="btn btn-primary btn-sm">線上估價 <span className="arr">→</span></a>
       </nav>
@@ -973,6 +977,7 @@ function App() {
             <div className="hero-actions">
               <a href="#contact" className="btn btn-primary">索取報價 <span className="arr">→</span></a>
               <a href="#products" className="btn btn-ghost">查看服務</a>
+              <a href={PORTAL_URL} className="btn btn-ghost"><span>上傳<span className="wide-only">印刷</span>檔案</span></a>
             </div>
           </div>
           <figure className="hero-print">
@@ -1129,6 +1134,7 @@ function App() {
             <address className="footer-info">
               <span>新北市中和區中山路二段 530 號 4 樓之一</span>
               <span><a href="tel:+886222265720">02-2226 5720</a><i>·</i><a href="mailto:yihappy.dp@gmail.com">yihappy.dp@gmail.com</a></span>
+              <span>客戶專區：<a href={PORTAL_URL}>建立帳號</a><i>·</i><a href={PORTAL_LOGIN_URL}>登入</a><i>·</i><a href={PORTAL_URL}>上傳<span className="wide-only">印刷</span>檔案</a></span>
             </address>
           </div>
           <div className="footer-bottom">© 2009–2026 倚樂 Yi Happy Co., Ltd.</div>
