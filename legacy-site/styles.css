@@ -547,9 +547,12 @@ section { padding: clamp(80px, 10vw, 140px) 0; position: relative; z-index: 2; }
   .nav > .btn { display: none; }
   .nav-links { margin-left: auto; gap: clamp(8px, 3.4vw, 16px); }
   .hero-actions { gap: 10px; }
+  .hero-actions .wide-only { display: none; }
   .hero-actions .btn { padding-left: 14px; padding-right: 14px; }
 }
-@media (max-width: 340px) { .nav-links { gap: 8px; } .nav-links a { font-size: 12.5px; } }
+/* 放不下時「上傳印刷檔案」縮成「上傳檔案」 */
+@media (min-width: 981px) and (max-width: 1100px) { .hero-actions .wide-only { display: none; } }
+@media (max-width: 340px) { .wide-only { display: none; } .nav-links { gap: 8px; } .nav-links a { font-size: 12.5px; } }
 @media (max-width: 640px) {
   .brand-mark--nav { height: clamp(60px, 16vw, 68px); }
   .nav.scrolled .brand-mark--nav { height: clamp(52px, 14vw, 60px); }
