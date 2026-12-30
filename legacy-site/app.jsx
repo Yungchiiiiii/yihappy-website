@@ -3,9 +3,8 @@ const { useState, useEffect, useRef } = React;
 // 多頁：index.html 首頁（網址一律寫 /）、about.html 關於倚樂、process.html 服務流程，共用這份程式和 styles.css
 const PAGE = window.PAGE || "home";
 const HOME = PAGE === "home" ? "" : "/";
-// 客戶專區（Portal）：建立帳號、上傳印刷檔案都在那邊；網址最後的 #signup 要保留
-const PORTAL_URL = "https://yihappy-customer-portal.yihappy-dp.workers.dev/#signup";
-const PORTAL_LOGIN_URL = PORTAL_URL.replace("#signup", ""); // 不帶 #signup 就是登入頁
+// 客戶專區（Portal）：登入、建立帳號、上傳印刷檔案都在那邊；一律先開登入頁
+const PORTAL_URL = "https://upload.yihappy.com.tw/";
 
 const PRODUCTS = [
   { id:"textbook",  en:"Textbook Printing",     zh:"教科書印刷",     num:"01",
@@ -1134,7 +1133,7 @@ function App() {
             <address className="footer-info">
               <span>新北市中和區中山路二段 530 號 4 樓之一</span>
               <span><a href="tel:+886222265720">02-2226 5720</a><i>·</i><a href="mailto:yihappy.dp@gmail.com">yihappy.dp@gmail.com</a></span>
-              <span>客戶專區：<a href={PORTAL_URL}>建立帳號</a><i>·</i><a href={PORTAL_LOGIN_URL}>登入</a><i>·</i><a href={PORTAL_URL}>上傳<span className="wide-only">印刷</span>檔案</a></span>
+              <span>客戶專區：<a href={PORTAL_URL}>建立帳號</a><i>·</i><a href={PORTAL_URL}>登入</a><i>·</i><a href={PORTAL_URL}>上傳<span className="wide-only">印刷</span>檔案</a></span>
             </address>
           </div>
           <div className="footer-bottom">© 2009–2026 倚樂 Yi Happy Co., Ltd.</div>
